@@ -20,12 +20,14 @@ import { showLogin } from "./login.js";
 import { atualizarSelo } from "./rede.js";
 import { limpar as limparCache, conferirUsuario } from "./cache.js";
 import { reconectar } from "./dados.js";
+import { iniciarPwa } from "./pwa.js";
 
 /* OTA (OtaKit): confirma que este código abriu bem; sem isso o plugin volta para a versão anterior. Só no app nativo. */
 if (Capacitor.isNativePlatform()) { registrarEventosOta(); OtaKit.notifyAppReady().catch(() => {}); }
 
 bindEvents();
 bindVoz();
+if (!Capacitor.isNativePlatform()) iniciarPwa();
 /* voltar para o app: tenta de novo o que ficou pendente (fila e atualização dos dados) */
 if (Capacitor.isNativePlatform()) App.addListener("appStateChange", st => { if (st && st.isActive) reconectar(); });
 
