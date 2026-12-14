@@ -15,4 +15,4 @@ Cada etapa em conversa própria. Ao terminar, registrar aqui e em "Progresso" no
 
 ## Fora da previsão de gastos
 
-- PWA instalável: publicado no Cloudflare Pages; falta testar no aparelho.
+- PWA instalável: publicado no Cloudflare Pages e testado no celular.
