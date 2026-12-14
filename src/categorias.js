@@ -130,13 +130,16 @@ export function builtinCat(text){
   return null;
 }
 
+/* a cor vem do banco (qualquer membro grava) e entra no HTML: só hexadecimal passa */
+const corSegura = (v, padrao) => /^#[0-9a-f]{3,8}$/i.test(v) ? v : padrao;
 export function allCats(){
   const ov = S.catOverrides || {};
   const base = DEFAULT_CATS.filter(c => !(ov[c.id] && ov[c.id].deleted && c.id !== "outros")).map(c => {
     const o = ov[c.id]; if (!o) return c;
-    return {...c, name: o.name || c.name, color: o.color || c.color};
+    return {...c, name: o.name || c.name, color: corSegura(o.color, c.color)};
   });
-  return base.concat(S.customCats.filter(c => c && c.id && !DEFAULT_CATS.some(d => d.id === c.id)));
+  return base.concat(S.customCats.filter(c => c && c.id && !DEFAULT_CATS.some(d => d.id === c.id))
+    .map(c => ({...c, color: corSegura(c.color, EXTRA_COLORS[0])})));
 }
 export function catById(id){ const all = allCats(); return all.find(c => c.id === id) || all.find(c => c.id === "outros") || DEFAULT_CATS[DEFAULT_CATS.length-1]; }
 export const PALETTE = [...new Set(DEFAULT_CATS.map(c => c.color).concat(EXTRA_COLORS))];

@@ -591,7 +591,7 @@ export function bindSheetSwipe(){
 }
 /* categorias em pílulas de 40 px (ponto de cor + nome) e campo de nova categoria */
 export function catPillsHTML(selected){
-  return `<div class="pills">${allCats().map(c => `<button class="catpill" data-cat="${esc(c.id)}" aria-pressed="${c.id===selected}"><i class="sw" style="--c:${c.color}"></i><span>${esc(c.name)}</span></button>`).join("")}</div>`;
+  return `<div class="pills">${allCats().map(c => `<button class="catpill" data-cat="${esc(c.id)}" aria-pressed="${c.id===selected}"><i class="sw" style="--c:${esc(c.color)}"></i><span>${esc(c.name)}</span></button>`).join("")}</div>`;
 }
 export function newCatFormHTML(){
   return `<form class="newcat" data-form="newcat"><input id="newCatName" placeholder="Nova categoria (ex.: Farmácia)" autocomplete="off" aria-label="Nova categoria"><button class="btn primary" type="submit">Criar</button></form>`;

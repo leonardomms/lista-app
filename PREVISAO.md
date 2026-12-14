@@ -16,3 +16,4 @@ Cada etapa em conversa própria. Ao terminar, registrar aqui e em "Progresso" no
 ## Fora da previsão de gastos
 
 - PWA instalável: publicado no Cloudflare Pages e testado no celular.
+- Revisão de segurança antes dos testes com amigos: correções publicadas; falta rodar a migration `20261214120000_seguranca.sql` e testar logado com a CSP.
