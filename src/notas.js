@@ -2,7 +2,7 @@
    Apagar uma nota remove também os preços que ela gravou e libera importar a mesma nota de novo. */
 import { S, esc } from "./estado.js";
 import { write } from "./dados.js";
-import { openSheet, closeSheet, sheetHead, toast } from "./ui.js";
+import { openSheet, sheetHead, toast } from "./ui.js";
 import { fmt } from "./precos.js";
 import { openProfile } from "./ambientes.js";
 import { ICON_CHEV_R } from "./icones.js";

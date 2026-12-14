@@ -1,12 +1,12 @@
 /* Preço por item e local. Cada preço informado é um registro novo em S.prices (nunca sobrescreve):
    {key (keyOf do item), placeId (local padrão da categoria), price, at}. Entra pela faixa que aparece ao riscar
    (ignorar não custa nada) e pode ser corrigido ou apagado na folha do item. */
-import { S, $, esc } from "./estado.js";
+import { S, $ } from "./estado.js";
 import { write, newId } from "./dados.js";
 import { keyOf } from "./categorias.js";
-import { placeFor, placeById } from "./locais.js";
-import { resolvePrice, forecast } from "./previsao.js";
-export { resolvePrice, forecast };
+import { placeFor } from "./locais.js";
+import { resolvePrice } from "./previsao.js";
+export { resolvePrice };
 
 export const fmt = n => "R$ " + Number(n).toLocaleString("pt-BR", {minimumFractionDigits: 2, maximumFractionDigits: 2});
 /* "4,99", "R$ 1.234,50" e "4.99" viram número; inválido vira null */
@@ -21,11 +21,6 @@ export function pricesOf(key){
   const out = [];
   for (const [id, p] of S.prices) if (p.key === key) out.push({id, ...p});
   return out.sort((a, b) => b.at - a.at);
-}
-/* último preço conhecido: no local pedido, senão em qualquer local */
-export function lastPrice(key, placeId){
-  const l = pricesOf(key);
-  return l.find(p => p.placeId === placeId) || l[0] || null;
 }
 
 /* valores sutis na lista (por item e por categoria); ligado por padrão, escolha guardada no aparelho */

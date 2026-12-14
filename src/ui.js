@@ -5,8 +5,8 @@ import { S, shopping, myCreated, pendingBlank, expanded, hold, holdTimers, draft
 import { itemsOf, newId, write } from "./dados.js";
 import { openHelp, envName, openProfile, openAmbientes } from "./ambientes.js";
 import { valoresOn, itemValor, catValor, listaValor, priceSheetHTML, priceSaveHTML, bindPriceSheet, qtyOf } from "./precos.js";
-import { sgHidden, currentSuggestions, logTrip, suggestHTML, lsSet, showFbPrompt, openFeedback } from "./sugestoes.js";
-import { ICON_GRIP, ICON_CHECK, ICON_MORE, ICON_TRASH, ICON_UNDO, ICON_BROOM, ICON_COPY, ICON_CHECKBIG, ICON_PEOPLE, ICON_TAG, ICON_PLUS, ICON_CHECK_XL, ICON_CHEV, ICON_SPARK, ICON_BASKET, ICON_RECEIPT, ICON_SORT, ICON_BACK } from "./icones.js";
+import { sgHidden, currentSuggestions, logTrip, suggestHTML } from "./sugestoes.js";
+import { ICON_GRIP, ICON_CHECK, ICON_TRASH, ICON_UNDO, ICON_BROOM, ICON_COPY, ICON_CHECKBIG, ICON_PEOPLE, ICON_TAG, ICON_PLUS, ICON_CHEV, ICON_SPARK, ICON_BASKET, ICON_RECEIPT, ICON_SORT, ICON_BACK } from "./icones.js";
 import { openImportar } from "./nfce.js";
 
 /* ---------------- render ---------------- */
@@ -123,7 +123,6 @@ export function renderList(){
   const sgHTML = (S.readonly || list.done || sgHidden.has(S.listId)) ? "" : suggestHTML(S.listId, its, list);
   if (sgEl._html !== sgHTML) { sgEl.innerHTML = sgHTML; sgEl._html = sgHTML; }
 
-  $("listEmpty").innerHTML = "";
 
   // seções por categoria
   const wrap = $("catsWrap");
@@ -162,12 +161,11 @@ export function renderList(){
     sec.classList.toggle("noitems", !arr.length);
     sec.classList.toggle("selected", S.selectedCat === cid && !sec.classList.contains("collapsed"));
     if (wrap.children[idx] !== sec) wrap.insertBefore(sec, wrap.children[idx] || null);
-    placeItems(sec.querySelector("ul"), arr, false, used);
+    placeItems(sec.querySelector("ul"), arr, used);
   });
   if (S.selectedCat && !(secMap.get(S.selectedCat) && secMap.get(S.selectedCat).classList.contains("selected"))) S.selectedCat = null;   // bloco sumiu ou recolheu
   for (const [cid, sec] of secMap) if (!cats.includes(cid)) { if (sec._sortable) sec._sortable.destroy(); sec.remove(); secMap.delete(cid); }
 
-  $("cartSec").hidden = true;
 
   for (const [id, li] of liMap) if (!used.has(id)) { li.remove(); liMap.delete(id); }
 
@@ -254,12 +252,12 @@ export function makeSection(cid){
   return sec;
 }
 
-export function placeItems(ul, arr, isCart, used){
+export function placeItems(ul, arr, used){
   arr.forEach((it, idx) => {
     used.add(it.id);
     let li = liMap.get(it.id);
     if (!li) { li = makeLi(it.id); liMap.set(it.id, li); }
-    updateLi(li, it, isCart);
+    updateLi(li, it);
     if (ul.children[idx] !== li) ul.insertBefore(li, ul.children[idx] || null);
   });
   // remove sobras que não pertencem mais a esse ul
@@ -273,11 +271,10 @@ export function makeLi(id){
     <span class="qt" hidden></span>
     <span class="fill"></span>
     <span class="pv"></span>
-    <span class="tag" hidden><i></i><b></b></span>
     <button class="check" role="checkbox" aria-checked="false" aria-label="Riscar item">${ICON_CHECK}</button>`;
   return li;
 }
-export function updateLi(li, it, isCart){
+export function updateLi(li, it){
   li.classList.toggle("done", !!it.checked);
   li.classList.toggle("settling", !!it.checked && hold.has(it.id));
   const ck = li.querySelector(".check");
@@ -290,9 +287,6 @@ export function updateLi(li, it, isCart){
   inp.readOnly = S.readonly;
   const qt = li.querySelector(".qt"), q = qtyOf(it); qt.hidden = q < 2; qt.textContent = q > 1 ? "×" + q : "";
   li.querySelector(".pv").textContent = valoresOn() ? itemValor(it) : "";
-  const tag = li.querySelector(".tag");
-  tag.hidden = !isCart;
-  if (isCart) { const c = catById(it.cat); tag.querySelector("i").style.setProperty("--c", c.color); tag.querySelector("b").textContent = c.name; }
 }
 
 /* ---------------- presença ---------------- */
@@ -347,7 +341,7 @@ export function selectCat(cid){
 }
 export function openList(id, focusTitle){
   selectCat(null);
-  S.view = "list"; S.listId = id; S.addCatManual = false; S.peek = false; S.reorder = false; userCollapsed.clear();
+  S.view = "list"; S.listId = id; S.addCatManual = false; S.reorder = false; userCollapsed.clear();
   liMap.forEach(li => li.remove()); liMap.clear();
   secMap.forEach(s => { if (s._sortable) s._sortable.destroy(); s.remove(); }); secMap.clear();
   $("titleInput").value = (S.lists.get(id)||{}).title || "";
@@ -393,6 +387,13 @@ export function insertAfter(itemId){
   const li = liMap.get(id);
   if (li) li.querySelector(".txt").focus();
 }
+/* dá tempo de o último risco animar antes de concluir a lista */
+function concluirSeTudoRiscado(lid){
+  setTimeout(() => {
+    const l = S.lists.get(lid), all = itemsOf(lid);
+    if (l && !l.done && all.length && all.every(i => i.checked)) { logTrip(lid); write("lists", lid, {done:true}, "patch"); toast("Compra finalizada. Tudo riscado!"); }
+  }, 800);
+}
 export function toggleItem(id){
   const it = S.items.get(id); if (!it) return;
   flushDraft(id);
@@ -404,10 +405,7 @@ export function toggleItem(id){
   write("items", id, {checked, checkedAt: checked ? Date.now() : 0}, "patch");
   const lid = it.listId, l0 = S.lists.get(lid);
   if (!checked && l0 && l0.done) write("lists", lid, {done:false}, "patch");
-  if (checked) setTimeout(() => {
-    const l = S.lists.get(lid), all = itemsOf(lid);
-    if (l && !l.done && all.length && all.every(i => i.checked)) { S.peek = false; logTrip(lid); write("lists", lid, {done:true}, "patch"); toast("Compra finalizada. Tudo riscado!"); }
-  }, 800);
+  if (checked) concluirSeTudoRiscado(lid);
 }
 export function toggleCat(cid){
   const sec = [...document.querySelectorAll("#catsWrap .cat")].find(s => s.dataset.cat === cid); if (!sec) return;
@@ -427,10 +425,7 @@ export function toggleCat(cid){
   if (checked) shopping.add(lid);
   const l0 = S.lists.get(lid);
   if (!checked && l0 && l0.done) write("lists", lid, {done:false}, "patch");
-  if (checked) setTimeout(() => {
-    const l = S.lists.get(lid), all = itemsOf(lid);
-    if (l && !l.done && all.length && all.every(i => i.checked)) { S.peek = false; logTrip(lid); write("lists", lid, {done:true}, "patch"); toast("Compra finalizada. Tudo riscado!"); }
-  }, 800);
+  if (checked) concluirSeTudoRiscado(lid);
 }
 export function deleteItem(id, silent){
   const it = S.items.get(id); if (!it) return;
@@ -467,10 +462,7 @@ export function checkAll(){
   if (!its.length) return;
   shopping.add(lid);
   its.forEach(i => { flushDraft(i.id); write("items", i.id, {checked:true, checkedAt:Date.now()}, "patch"); });
-  setTimeout(() => {
-    const l = S.lists.get(lid), all = itemsOf(lid);
-    if (l && !l.done && all.length && all.every(i => i.checked)) { S.peek = false; logTrip(lid); write("lists", lid, {done:true}, "patch"); toast("Compra finalizada. Tudo riscado!"); }
-  }, 800);
+  concluirSeTudoRiscado(lid);
 }
 export function uncheckAll(){
   const its = itemsOf(S.listId).filter(i => i.checked);
@@ -821,16 +813,9 @@ export function bindEvents(){
   $("titleInput").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); flushTitle(); $("addInput").focus(); } });
   $("listBanner").addEventListener("click", e => {
     const b = e.target.closest("[data-act]"); if (!b) return;
-    if (b.dataset.act === "finish") { S.peek = false; logTrip(S.listId); write("lists", S.listId, {done:true}, "patch"); }
-    if (b.dataset.act === "reuse") { S.peek = false; uncheckAll(); write("lists", S.listId, {done:false}, "patch"); }
-    if (b.dataset.act === "peek") { S.peek = true; render(); }
-    if (b.dataset.act === "hide-items") { S.peek = false; render(); window.scrollTo({top:0, behavior:"smooth"}); }
-    if (b.dataset.act === "home") goHome();
+    if (b.dataset.act === "reuse") { uncheckAll(); write("lists", S.listId, {done:false}, "patch"); }
     if (b.dataset.act === "reorder-off") { S.reorder = false; render(); }
-    if (b.dataset.act === "fb") openFeedback("compra finalizada");
-    if (b.dataset.act === "fb-x") { lsSet("fb-prompt", "dismissed"); render(); }
   });
-  $("cartToggle").onclick = () => { S.showCart = !S.showCart; render(); };
 
   const listView = $("listView");
   /* seleção do bloco: toque no cabeçalho, no texto de um item ou no vazio do bloco; fora de qualquer bloco desmarca.
@@ -851,27 +836,23 @@ export function bindEvents(){
     if (S.view !== "list" || t.target.closest("#addbar, #sheet, #scrim, .toast")) return;
     const sec = t.target.closest(".cat");
     if (!sec) { if (S.selectedCat) selectCat(null); return; }
-    if (S.readonly || t.target.closest(".check, .more, .grip, .cat-head, .item")) return;
+    if (S.readonly || t.target.closest(".check, .grip, .cat-head, .item")) return;
     if (S.selectedCat !== sec.dataset.cat) selectCat(sec.dataset.cat);
   });
-  /* o ⋮ aparece só com o item em edição: sem isto o campo perde o foco antes do clique e o botão some */
-  listView.addEventListener("mousedown", e => { if (e.target.closest(".more")) e.preventDefault(); });
   bindLongPress(listView, ".cat-head", ".cat-grip, .cat-toggle, .cat-check", enterReorder);
   /* segurar um item abre a escolha de categoria (a mesma folha do ⋮) */
-  bindLongPress(listView, ".item", ".check, .grip, .more", enterReorder);
+  bindLongPress(listView, ".item", ".check, .grip", enterReorder);
   bindLongPress($("homeBody"), ".lcard", null, c => openListCardMenu(c.dataset.open));
   listView.addEventListener("click", e => {
     const cc = e.target.closest(".cat-check"); if (cc) { toggleCat(cc.closest(".cat").dataset.cat); return; }
     const ck = e.target.closest(".check"); if (ck) { toggleItem(ck.closest(".item").dataset.id); return; }
-    const row = e.target.closest(".item"); if (row && !S.readonly && !e.target.closest(".txt, .more, .grip, .check")) { try { document.activeElement.blur(); } catch(_){} openItemSheet(row.dataset.id); return; }
-    const mo = e.target.closest(".more"); if (mo) { openItemSheet(mo.closest(".item").dataset.id); return; }
+    const row = e.target.closest(".item"); if (row && !S.readonly && !e.target.closest(".txt, .grip, .check")) { try { document.activeElement.blur(); } catch(_){} openItemSheet(row.dataset.id); return; }
     const sa = e.target.closest("[data-sg]"); if (sa) { const sg = currentSuggestions.find(x => x.key === sa.dataset.sg); if (sg) addItem(sg.text, sg.cat); return; }
     const sx = e.target.closest("[data-sg-x]"); if (sx) { const l = S.lists.get(S.listId); if (l) write("lists", S.listId, {dismissed: [...new Set([...(l.dismissed||[]), sx.dataset.sgX])]}, "patch"); return; }
     if (e.target.closest('[data-act="sg-all"]')) { const list = currentSuggestions.slice(); list.forEach(sg => addItem(sg.text, sg.cat)); toast(list.length === 1 ? "1 item adicionado" : list.length + " itens adicionados"); return; }
     if (e.target.closest('[data-act="sg-hide"]')) { sgHidden.add(S.listId); render(); return; }
     const ab = e.target.closest(".add-in-cat"); if (ab) { addBlankInCat(ab.closest(".cat").dataset.cat); return; }
     const hd = e.target.closest(".cat-head"); if (hd && !e.target.closest(".cat-grip")) { toggleCollapse(hd.closest(".cat").dataset.cat); return; }
-    if (e.target.closest('[data-act="focus-add"]')) { $("addInput").focus(); return; }
   });
   listView.addEventListener("input", e => { if (e.target.classList.contains("txt")) setDraft(e.target.dataset.itemId, e.target.value); });
   listView.addEventListener("keydown", e => {

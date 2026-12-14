@@ -11,7 +11,7 @@ import { openImportar } from "./nfce.js";
 import { openNotas, contarNotas } from "./notas.js";
 import { valoresOn, setValoresOn } from "./precos.js";
 import { versaoTexto, carregarVersao, otaLinha } from "./versao.js";
-import { ICON_COPY, ICON_PEOPLE, ICON_TEAM, ICON_WA, ICON_MAIL, ICON_CHAT, ICON_INBOX, ICON_BACK, ICON_PENCIL_L, ICON_PLUS_L, ICON_KEY, ICON_EXIT, ICON_HOUSE, ICON_CHEV_R, ICON_CHECK_L, ICON_RECEIPT } from "./icones.js";
+import { ICON_COPY, ICON_PEOPLE, ICON_TEAM, ICON_WA, ICON_MAIL, ICON_CHAT, ICON_INBOX, ICON_BACK, ICON_PENCIL_L, ICON_PLUS_L, ICON_KEY, ICON_EXIT, ICON_HOUSE, ICON_CHECK_L, ICON_RECEIPT } from "./icones.js";
 
 export function openHelp(){
   if (!S.env) return;
@@ -49,7 +49,6 @@ export function openHelp(){
 export const APP_LINK = import.meta.env.VITE_APP_LINK || "";
 export const CODE_ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 export function newCode(){ const a = new Uint32Array(12); crypto.getRandomValues(a); let c = ""; for (const n of a) c += CODE_ABC[n % CODE_ABC.length]; return c; }
-export function fmtCode(c){ return String(c||"").replace(/(.{4})(?=.)/g, "$1-"); }
 export function cleanCode(v){ v = String(v||""); const m = /#e-([A-Za-z0-9-]+)/.exec(v); if (m) v = m[1]; return v.toUpperCase().replace(/[^A-Z0-9]/g, ""); }
 /* convite do Supabase: o invite_token (hex), colado como link (#e-… ou /convite/…) ou só o código */
 export function cleanToken(v){ v = String(v||""); const m = /(?:#e-|\/convite\/)([A-Za-z0-9]+)/.exec(v) || /([A-Fa-f0-9]{20,})/.exec(v); return m ? m[1].toLowerCase() : ""; }
@@ -137,7 +136,7 @@ export function switchEnv(id){
   if (!id) return;
   if (S.env) flushAll();
   S.env = id; P.current = id; saveProfile();
-  S.view = "home"; S.listId = null; S.peek = false; S.search = ""; $("searchInput").value = "";
+  S.view = "home"; S.listId = null; S.search = ""; $("searchInput").value = "";
   liMap.forEach(li => li.remove()); liMap.clear();
   secMap.forEach(sec => { if (sec._sortable) sec._sortable.destroy(); sec.remove(); }); secMap.clear();
   S.lists = new Map(); S.items = new Map(); S.history = new Map(); S.prices = new Map(); S.nfce = new Map(); S.customCats = []; S.catOverrides = {}; S.learned = {}; S.places = null; S.catPlaces = null;
