@@ -3,6 +3,7 @@
 App de lista de compras colaborativa em tempo real, migrado de um artefato do Claude (Vite + JS puro + Supabase). Sai em duas formas do mesmo código: PWA em https://lista-app.pages.dev (Android, Linux) e APK Android (Capacitor). O plano original da migração está em `MIGRACAO.md`.
 
 ## Publicação
+- Antes de publicar, `.github/workflows/checks.yml` roda os testes, `npm audit` (só dependências do app, a partir de `high`) e `gitleaks` no histórico; se falhar, site e APK não saem.
 - Push na `main` publica tudo: site (`.github/workflows/web.yml` → Cloudflare Pages, projeto `lista-app`) e APK + OTA (`android.yml`, OtaKit). Não há ambiente de teste: o push vai direto para os usuários.
 - Repositório `leonardomms/lista-app`. O push precisa dessa conta: se o `gh` estiver em outra (erro 403), `gh auth switch -u leonardomms` e voltar depois.
 - Segredos ficam no GitHub Actions (Cloudflare, Supabase, OtaKit, keystore). O token do Cloudflare (`lista-app-deploy`) vence em 14/12/2027.

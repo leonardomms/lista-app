@@ -16,7 +16,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  checagens:
+    uses: ./.github/workflows/checks.yml
+
   apk:
+    needs: checagens
     runs-on: ubuntu-latest
     env:
       VERSION_CODE: ${{ github.run_number }}
