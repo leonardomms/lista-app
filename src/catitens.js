@@ -4,6 +4,7 @@ import { write, newId } from "./dados.js";
 import { openSheet, sheetHead, toast, deleteItem, nextOrderInCat, catPillsHTML } from "./ui.js";
 import { catById, learn, splitItems, writeLearned, openCatManager } from "./categorias.js";
 import { ICON_TRASH, ICON_CHECK } from "./icones.js";
+import { vazio } from "./ilustracoes.js";
 
 const listName = l => (l && l.title) || "Lista sem nome";
 
@@ -20,7 +21,7 @@ export function openCatItems(cid){
   };
   const rows = () => {
     const its = itemsIn();
-    if (!its.length) return `<p class="sub" style="padding:12px 4px">Nenhum item nesta categoria.</p>`;
+    if (!its.length) return vazio("categoria", "Nenhum item nesta categoria", S.lists.size ? "Escreva no campo abaixo para adicionar." : "Crie uma lista para adicionar itens.");
     return its.map(([id, it]) => `<div class="ci-row" data-id="${esc(id)}">
       <button class="ci-sel" data-act="sel" aria-pressed="${sel.has(id)}" aria-label="Selecionar">${ICON_CHECK}</button>
       <div class="ci-main"><input class="ci-name" value="${esc(it.text || "")}" aria-label="Nome do item" autocomplete="off" enterkeyhint="done" maxlength="120"><span class="ci-list">${esc(listName(S.lists.get(it.listId)))}${it.checked ? " · riscado" : ""}</span></div>

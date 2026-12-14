@@ -5,6 +5,7 @@ import { itemsOf, write, onWriteError, newId } from "./dados.js";
 import { render, openSheet, closeSheet, toast } from "./ui.js";
 import { openProfile } from "./ambientes.js";
 import { ICON_PLUS, ICON_CHECK_XL, ICON_BACK } from "./icones.js";
+import { vazio, carregando } from "./ilustracoes.js";
 
 /* ---------------- sugestões: aprende o ritmo de compra de cada item ---------------- */
 export const sgHidden = new Set();
@@ -138,9 +139,9 @@ export function openInbox(){
       return `<div class="fb-card"><div class="fb-head"><b>${esc(name)}</b><span class="chip${m.kind === "elogio" ? " ghost" : ""}">${esc(label(m.kind))}</span><small>${esc(fmtDate(m.at))}</small></div>
         <p>${esc(m.text)}</p><small class="fb-ctx">${esc([ctx.screen, ctx.env, ctx.version ? "v" + ctx.version : ""].filter(Boolean).join(" · "))}</small>
         ${m.doneAt ? `<div class="fb-done">Feito${m.doneNote ? ": " + esc(m.doneNote) : ""}</div>` : `<div class="fb-act"><input data-note="${key}" placeholder="Nota para a pessoa (opcional)" aria-label="Nota para a pessoa"><button class="mini" data-done="${key}">Marcar como feito</button></div>`}</div>`;
-    }).join("") : '<p class="sub">Nenhuma sugestão ainda.</p>';
+    }).join("") : vazio("mensagem", "Nenhuma sugestão ainda", "O que as pessoas enviarem aparece aqui.");
   };
-  openSheet(`<h4>Sugestões recebidas</h4><p class="sub">Só você vê esta lista. Ao marcar como feito, quem sugeriu é avisado no app.</p><div id="inbox" class="mlist"><div class="loading" style="padding:30px 0">Carregando…</div></div><div class="menu" style="margin-top:12px"><button data-act="back">${ICON_BACK}Voltar</button></div>`, async body => {
+  openSheet(`<h4>Sugestões recebidas</h4><p class="sub">Só você vê esta lista. Ao marcar como feito, quem sugeriu é avisado no app.</p><div id="inbox" class="mlist">${carregando("mensagem")}</div><div class="menu" style="margin-top:12px"><button data-act="back">${ICON_BACK}Voltar</button></div>`, async body => {
     body.onclick = async e => {
       if (e.target.closest('[data-act="back"]')) { openProfile(); return; }
       const d = e.target.closest("[data-done]");

@@ -12,6 +12,7 @@ import { fmt } from "./precos.js";
 import { logTrip } from "./sugestoes.js";
 import { temCamera, lerQR } from "./qr.js";
 import { chaveDe, matchAll, rank, linePrice, findPlaceByCnpj, suggestPlaceLink, prettyName } from "./nfcematch.js";
+import { carregando } from "./ilustracoes.js";
 
 const ERROS = {
   offline: "Sem internet. Para ler a nota é preciso estar online.",
@@ -88,7 +89,7 @@ export function openImportar(){
     const chave = chaveDe(texto);
     if (!chave) return start("Não achei a chave de 44 dígitos nisso. Confira o link ou o QR.");
     if (jaImportada(chave)) return start("Esta nota já foi importada.");
-    parar(); sheet().innerHTML = `<h4>Importar nota</h4><p class="sub">Lendo a nota na Sefaz…</p>`;
+    parar(); sheet().innerHTML = `<h4>Importar nota</h4>${carregando("nota")}<p class="sub">Lendo a nota na Sefaz…</p>`;
     try { nota = await D.parseNota(/^https?:/i.test(texto.trim()) ? texto.trim() : chave); }
     catch(e){ return vivo() ? start(ERROS[e.code] || ERROS.internal) : undefined; }
     if (!vivo()) return;

@@ -6,6 +6,7 @@ import { openSheet, sheetHead, toast } from "./ui.js";
 import { fmt } from "./precos.js";
 import { openProfile } from "./ambientes.js";
 import { ICON_CHEV_R } from "./icones.js";
+import { vazio } from "./ilustracoes.js";
 
 const dataBR = iso => new Date(iso).toLocaleDateString("pt-BR");
 const lista = () => [...S.nfce].filter(([, r]) => r.kind === "receipt" && r.note).map(([id, r]) => ({id, ...r.note}))
@@ -21,7 +22,7 @@ export function openNotas(){
     const ns = lista();
     return sheetHead("Histórico de notas", true) + (ns.length
       ? `<div data-clarity-mask="true">${ns.map(n => `<button class="ncard" data-act="open" data-id="${esc(n.id)}"><div class="nb"><b>${esc(n.placeName || "Local")}</b><small>${esc(dataBR(n.date))} · ${n.lines.length} ${n.lines.length === 1 ? "item" : "itens"}</small></div><span class="nota-tot">${esc(fmt(n.total / 100))}</span>${ICON_CHEV_R}</button>`).join("")}</div>`
-      : `<p class="sub">Nenhuma nota ainda. As próximas notas importadas aparecem aqui.</p>`);
+      : vazio("nota", "Nenhuma nota ainda", "Toque em “Importar nota” no menu da sua conta. Ela aparece aqui."));
   };
   const detail = id => {
     const n = lista().find(x => x.id === id); if (!n) return show();

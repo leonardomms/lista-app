@@ -12,6 +12,7 @@ import { openNotas, contarNotas } from "./notas.js";
 import { valoresOn, setValoresOn } from "./precos.js";
 import { versaoTexto, carregarVersao, otaLinha } from "./versao.js";
 import { ICON_COPY, ICON_PEOPLE, ICON_TEAM, ICON_WA, ICON_MAIL, ICON_CHAT, ICON_INBOX, ICON_BACK, ICON_PENCIL_L, ICON_PLUS_L, ICON_KEY, ICON_EXIT, ICON_HOUSE, ICON_CHECK_L, ICON_RECEIPT } from "./icones.js";
+import { vazio } from "./ilustracoes.js";
 
 export function openHelp(){
   if (!S.env) return;
@@ -299,7 +300,7 @@ export function openMembers(){
       const chips = (m.creator ? '<span class="chip">criador</span>' : m.role === "admin" ? '<span class="chip">admin</span>' : '<span class="chip ghost">membro</span>') + (me ? '<span class="chip ghost">você</span>' : "");
       const acts = admin && !m.creator && !me ? `<button class="mini" data-mact="${m.role === "admin" ? "demote" : "promote"}" data-uid="${esc(id)}">${m.role === "admin" ? "Tirar admin" : "Tornar admin"}</button><button class="mini red" data-mact="remove" data-uid="${esc(id)}">Remover</button>` : "";
       return `<div class="mrow"><span class="av-sm" style="--c:${esc((S.profiles[id] || {}).color || (me && S.meColor) || "#ff6b1a")}">${esc(initials(nm))}</span><div class="minfo"><b>${esc(nm)}</b><span>${chips}</span></div>${acts ? `<div class="macts">${acts}</div>` : ""}</div>`;
-    }).join("") || (S.mode === "remote" ? '<p class="sub">Ninguém por aqui ainda.</p>' : '<p class="sub">No modo local não há membros.</p>');
+    }).join("") || (S.mode === "remote" ? vazio("pessoa", "Ninguém por aqui ainda", "Toque em “Convidar alguém” para dividir as listas.") : '<p class="sub">No modo local não há membros.</p>');
     $("mRemoved").innerHTML = admin && removed.length ? '<p class="sub sect" style="margin-top:14px">removidos</p>' + removed.map(([id]) => {
       const nm = nameOf(id);
       return `<div class="mrow"><span class="av-sm" style="--c:var(--faint)">${esc(initials(nm))}</span><div class="minfo"><b>${esc(nm)}</b><span><span class="chip ghost">não entra pelo link</span></span></div><div class="macts"><button class="mini" data-mact="readmit" data-uid="${esc(id)}">Readmitir</button></div></div>`;

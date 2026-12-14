@@ -6,8 +6,9 @@ import { itemsOf, newId, write } from "./dados.js";
 import { openHelp, envName, openProfile, openAmbientes } from "./ambientes.js";
 import { valoresOn, itemValor, catValor, listaValor, priceSheetHTML, priceSaveHTML, bindPriceSheet, qtyOf } from "./precos.js";
 import { sgHidden, currentSuggestions, logTrip, suggestHTML } from "./sugestoes.js";
-import { ICON_GRIP, ICON_CHECK, ICON_TRASH, ICON_UNDO, ICON_BROOM, ICON_COPY, ICON_CHECKBIG, ICON_PEOPLE, ICON_TAG, ICON_PLUS, ICON_CHEV, ICON_SPARK, ICON_BASKET, ICON_RECEIPT, ICON_SORT, ICON_BACK } from "./icones.js";
+import { ICON_GRIP, ICON_CHECK, ICON_TRASH, ICON_UNDO, ICON_BROOM, ICON_COPY, ICON_CHECKBIG, ICON_PEOPLE, ICON_TAG, ICON_PLUS, ICON_CHEV, ICON_SPARK, ICON_RECEIPT, ICON_SORT, ICON_BACK } from "./icones.js";
 import { openImportar } from "./nfce.js";
+import { ilustra, vazio, carregando } from "./ilustracoes.js";
 
 /* ---------------- render ---------------- */
 export function render(){
@@ -31,19 +32,18 @@ export function render(){
   if (S.view === "home") renderHome(); else renderList();
 }
 
-/* esqueleto: só aparece quando não há nada guardado; mesmas medidas dos cards reais */
-const SK_HOME = `<div class="lists sk" aria-busy="true" aria-label="Carregando">${'<div class="lcard sk-card"><i></i><i></i></div>'.repeat(3)}</div>`;
-const SK_LIST = `<div class="sk" aria-busy="true" aria-label="Carregando">${'<div class="cat sk-cat"><i class="sk-h"></i><i></i><i></i><i></i></div>'.repeat(2)}</div>`;
+/* só aparece quando não há nada guardado */
+const CARREGANDO = carregando();
 /* só mexe no DOM se o HTML mudou: dados novos iguais aos guardados não piscam nem mexem na rolagem */
 function setHTML(el, html){ if (el._html !== html) { el.innerHTML = html; el._html = html; } }
 export function renderHome(){
   const body = $("homeBody");
   if (S.mode === "remote" && S.bootDone && !S.env) {
-    setHTML(body, `<div class="empty"><div class="basket">${ICON_BASKET}</div><strong>Entre num ambiente</strong>Peça o link de convite para quem criou a lista.<div style="margin-top:16px"><button class="btn primary" data-act="join-code">Colar link de convite</button></div></div>`);
+    setHTML(body, `<div class="empty">${ilustra("convite")}<strong>Entre num ambiente</strong>Peça o link de convite para quem criou a lista.<div style="margin-top:16px"><button class="btn primary" data-act="join-code">Colar link de convite</button></div></div>`);
     return;
   }
   if (S.mode === "loading" || (S.mode === "remote" && !(S.loaded.lists && S.loaded.items))) {
-    setHTML(body, SK_HOME); return;
+    setHTML(body, CARREGANDO); return;
   }
   const q = norm(S.search);
   const all = [...S.lists].map(([id,l]) => ({id, ...l}))
@@ -57,12 +57,14 @@ export function renderHome(){
   const done = all.filter(l => l.done && match(l));
 
   if (!all.length) {
-    setHTML(body, `<div class="empty"><div class="basket">${ICON_BASKET}</div><strong>Nenhuma lista ainda</strong>${S.readonly ? "Quando alguém criar uma lista, ela aparece aqui." : "Toque no + para criar a primeira lista de compras."}<div style="margin-top:18px"><button class="btn" data-act="join-code">Recebeu um convite? Cole o link</button></div></div>`);
+    setHTML(body, `<div class="empty">${ilustra("cesta")}<strong>Nenhuma lista ainda</strong>${S.readonly ? "Quando alguém criar uma lista, ela aparece aqui." : "Toque no + para criar a primeira lista de compras."}<div style="margin-top:18px"><button class="btn" data-act="join-code">Recebeu um convite? Cole o link</button></div></div>`);
     return;
   }
   const tabDone = !!S.showDone, shown = tabDone ? done : active;
   let html = `<div class="pillrow"><button class="fpill" data-act="tab-active" aria-pressed="${!tabDone}">Ativas · ${active.length}</button><button class="fpill" data-act="tab-done" aria-pressed="${tabDone}">Concluídas · ${done.length}</button><button class="iconbtn" data-act="cats" aria-label="Categorias">${ICON_TAG}</button></div>`;
-  if (!shown.length) html += `<div class="empty">${q ? `Nada encontrado para “${esc(S.search)}”.` : tabDone ? "Nenhuma lista concluída ainda." : "Nenhuma lista ativa. Toque no + para criar uma."}</div>`;
+  if (!shown.length) html += q ? vazio("busca", `Nada encontrado para “${esc(S.search)}”`, "Tente outra palavra ou o nome de um item.")
+    : tabDone ? vazio("feitas", "Nenhuma lista concluída", "Quando todos os itens forem riscados, a lista vem para cá.")
+    : vazio("cesta", "Nenhuma lista ativa", S.readonly ? "Quando alguém criar uma lista, ela aparece aqui." : "Toque no + para criar uma lista.");
   else html += `<div class="lists">${shown.map(cardHTML).join("")}</div>`;
   setHTML(body, html);
 }
@@ -86,7 +88,7 @@ export let catsSortable = null;
 export function renderList(){
   const list = S.lists.get(S.listId);
   if (!list) {
-    if (S.mode === "remote" && !S.loaded.lists) { setHTML($("catsWrap"), SK_LIST); return; }
+    if (S.mode === "remote" && !S.loaded.lists) { setHTML($("catsWrap"), CARREGANDO); return; }
     S.view = "home"; S.listId = null; render(); toast("Essa lista foi excluída."); return;
   }
   const ti = $("titleInput");
@@ -117,6 +119,8 @@ export function renderList(){
   if (S.reorder && !S.readonly) banner += `<div class="reorder-bar"><span>Arraste pelas alças para reordenar itens e categorias.</span><button class="btn primary" data-act="reorder-off">Pronto</button></div>`;
   /* lista toda riscada: sem tela nem aviso fixo; a lista fica como está (com os itens riscados) e só um toast avisa */
   if (list.done && open.length) banner += `<div class="banner"><p><strong>Lista concluída</strong>Você ainda pode editar, ou reabrir para usar de novo.</p>${S.readonly?"":'<button class="btn primary" data-act="reuse">Usar de novo</button>'}</div>`;
+  if (!its.length && !list.done && (S.mode !== "remote" || S.loaded.items)) banner += S.readonly ? vazio("item", "Lista vazia", "Quando alguém adicionar itens, eles aparecem aqui.")
+    : vazio("item", "Adicione o primeiro item", "Escreva ou fale na barra abaixo. Ex.: arroz, feijão e leite.");
   const bEl = $("listBanner"); if (bEl._html !== banner) { bEl.innerHTML = banner; bEl._html = banner; }
   $("catsWrap").hidden = false;
   const sgEl = $("suggest");
