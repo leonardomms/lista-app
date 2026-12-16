@@ -349,10 +349,10 @@ h1{font-family:var(--display);font-weight:700;font-size:32px;letter-spacing:-.03
 
 /* tela de login */
 .login{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;text-align:center;overflow:auto;background-color:#000;color:var(--fg);padding:var(--safe-top) 24px calc(var(--safe-bottom) + 32px)}
-.login-mid{flex:1;align-self:stretch;display:grid;place-items:center;padding:24px 0;color:var(--accent)}
-.login-ilu{width:100%;max-width:340px;height:auto}
-.login-mid path{stroke-dasharray:100;animation:login-traco 1.1s ease-out both}
-@keyframes login-traco{from{stroke-dashoffset:100;opacity:0}5%{opacity:1}to{stroke-dashoffset:0}}
+.login-mid{flex:1;align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px 0;color:#ff8538}
+.login-ilu{width:128px;height:128px;animation:login-surge .6s ease-out both}
+.login-nome{margin:0;color:#fff;font-size:32px;font-weight:700;letter-spacing:-.02em}
+@keyframes login-surge{from{opacity:0;transform:translateY(8px)}}
 .login .btn{flex:none;max-width:340px;height:60px;display:flex;align-items:center;padding:0 8px;background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .login .btn .g{width:44px;height:44px;border-radius:50%;background:#fff;display:grid;place-items:center}
 .login .btn .rotulo{flex:1;padding-right:44px}

@@ -49,7 +49,7 @@ const BOTAO = `<span class="g">${ICON_GOOGLE}</span><span class="rotulo">Continu
 export function showLogin(){
   const el = document.createElement("div");
   el.className = "login";
-  el.innerHTML = `<div class="login-mid">${ILU_LOGIN}</div>
+  el.innerHTML = `<div class="login-mid">${ILU_LOGIN}<h1 class="login-nome">Anota aí</h1></div>
     <p class="login-err" id="loginErr" role="alert" hidden></p>
     <button class="btn lg" id="loginGoogle">${BOTAO}</button>`;
   document.body.appendChild(el);
