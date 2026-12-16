@@ -532,3 +532,10 @@ h1{font-family:var(--display);font-weight:700;font-size:32px;letter-spacing:-.03
 .onb-acoes{display:flex;flex-direction:column;gap:12px}
 .onb input{height:52px;border-radius:999px;border:1px solid var(--line);background:var(--field);padding:0 20px;outline:none;text-align:center;font-size:16px}
 .onb input:focus{border-color:var(--accent)}
+
+/* aviso de dados de uso (primeira abertura): acima do login e das folhas */
+.consent{position:fixed;left:12px;right:12px;bottom:calc(var(--safe-bottom) + 12px);z-index:60;max-width:576px;margin:0 auto;padding:16px;border-radius:20px;background:var(--surface);border:1px solid var(--line);font-size:14px}
+.consent p{margin:0 0 12px}
+.consent a{color:var(--muted)}
+.consent div{display:flex;gap:8px}
+.consent .btn{flex:1}

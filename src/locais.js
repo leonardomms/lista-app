@@ -45,13 +45,13 @@ export function openLocais(){
     <div class="catrows" id="plRows">${placesList().map(p => `<div class="catrow plrow" data-pl="${esc(p.id)}">
       <input class="catname plname" value="${esc(p.name)}" aria-label="Nome do local" maxlength="40" autocomplete="off">
       <input class="plcnpj" value="${esc(p.cnpj || "")}" placeholder="CNPJ (opcional)" aria-label="CNPJ" inputmode="numeric" maxlength="18" autocomplete="off">
-      <button class="del" data-act="pdel" aria-label="Excluir ${esc(p.name)}">×</button></div>`).join("")}</div>
+      <button class="del" data-act="pdel" title="Excluir ${esc(p.name)}">×</button></div>`).join("")}</div>
     <form class="newcat" data-form="newpl"><input id="newPlName" placeholder="Novo local" aria-label="Novo local" maxlength="40" autocomplete="off"><button class="btn primary" type="submit">Criar</button></form>
     <p class="sub sect" style="margin-top:18px">POR CATEGORIA</p>
     <div class="catrows" id="cpRows">${allCats().map(c => { const p = placeFor(c.id); return `<div class="catrow cprow" data-cat="${esc(c.id)}">
       <span class="cpname">${esc(c.name)}</span>
-      <select data-k="def" aria-label="Local padrão de ${esc(c.name)}">${opts(p.def, "—")}</select>
-      <select data-k="fb" aria-label="Alternativo de ${esc(c.name)}">${opts(p.fb, "sem alternativo")}</select></div>`; }).join("")}</div>`;
+      <select data-k="def" title="Local padrão de ${esc(c.name)}">${opts(p.def, "—")}</select>
+      <select data-k="fb" title="Alternativo de ${esc(c.name)}">${opts(p.fb, "sem alternativo")}</select></div>`; }).join("")}</div>`;
   openSheet(body(), sheet => {
     const redraw = () => { sheet.innerHTML = body(); };
     sheet.onchange = e => {

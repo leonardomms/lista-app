@@ -193,10 +193,10 @@ export function openCatManager(focusId){
     return `
     <div class="catrow-wrap" data-cat="${esc(c.id)}">
       <div class="catrow">
-        <button class="swbtn" data-act="pal" aria-label="Trocar cor de ${esc(c.name)}"><i style="--c:${esc(c.color)}"></i></button>
+        <button class="swbtn" data-act="pal" title="Trocar cor de ${esc(c.name)}"><i style="--c:${esc(c.color)}"></i></button>
         <input class="catname" value="${esc(c.name)}" aria-label="Nome da categoria" autocomplete="off" enterkeyhint="done" maxlength="40">
-        <button class="uses" data-act="items" title="Ver e gerenciar os itens" aria-label="Itens de ${esc(c.name)}: ${uses(c.id)}">${uses(c.id)}${ICON_CHEV_R}</button>
-        ${editMode && c.id !== "outros" ? `<button class="del" data-act="del" aria-label="Excluir ${esc(c.name)}">${ICON_TRASH}</button>` : ""}
+        <button class="uses" data-act="items" title="Itens de ${esc(c.name)}: ${uses(c.id)}">${uses(c.id)}${ICON_CHEV_R}</button>
+        ${editMode && c.id !== "outros" ? `<button class="del" data-act="del" title="Excluir ${esc(c.name)}">${ICON_TRASH}</button>` : ""}
       </div>
       ${openPal === c.id ? `<div class="palette">${PALETTE.map(col => `<button data-color="${col}" style="--c:${col}" aria-pressed="${col === c.color}" aria-label="Usar esta cor"></button>`).join("")}</div>` : ""}
     </div>`;

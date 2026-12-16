@@ -120,7 +120,7 @@ export function openImportar(){
     desenhar();
   }
   const rowHTML = (r, i) => `<div class="imp-row${r.on ? " on" : ""}${r.key ? "" : " none"}" data-i="${i}">
-      <button class="imp-chk" data-act="tog" aria-pressed="${r.on}" aria-label="Importar o preço de ${esc(r.line.name)}"${r.key ? "" : " disabled"}></button>
+      <button class="imp-chk" data-act="tog" aria-pressed="${r.on}" title="Importar o preço de ${esc(r.line.name)}"${r.key ? "" : " disabled"}></button>
       <button class="imp-main" data-act="pick"><span class="imp-rn">${esc(r.line.name)}</span>
         <span class="imp-sug">${r.key ? `${esc(r.label)}${r.conf ? ` <i class="imp-h ${r.conf}">${HINT[r.conf]}</i>` : ""}` : "Sem correspondência · escolher"}</span></button>
       <span class="imp-p">${esc(fmt(linePrice(r.line)))}</span></div>`;

@@ -49,7 +49,7 @@ App de lista de compras colaborativa em tempo real, migrado de um artefato do Cl
 - Cada etapa é feita em conversa própria; o `CLAUDE.md` e o `PREVISAO.md` são a memória entre elas.
 
 ## Próximos passos
-- **Próxima conversa: Clarity.** Instalar só depois do consentimento na primeira abertura, mascarando textos de itens, listas, ambientes e nomes (ver "Privacidade"); liberar o Clarity na CSP (`public/_headers`).
+- **Clarity:** criar o projeto em clarity.microsoft.com (máscara "Strict"), pôr o ID na variável `VITE_CLARITY_ID` do GitHub Actions, revisar `public/privacidade.html`, publicar e conferir na gravação que os textos (inclusive textarea e campos) saem mascarados.
 - **Rever depois (adiado pelo usuário):** conferir no SQL Editor do Supabase se `20261214120000_seguranca.sql` e `20261216120000_excluir_ambiente.sql` rodaram (consultar `pg_policies`).
 Handoff de 16/12/2026.
 - Testar o convite no celular (PWA) com uma segunda conta Google.
@@ -59,6 +59,7 @@ Handoff de 16/12/2026.
 - Depois: decidir se o ícone do app segue o favicon (preto com cesta laranja) e quando redirecionar `lista-app.pages.dev` para o endereço novo.
 
 ## Progresso
+- Clarity (código pronto, não publicado, sem ID do projeto): `src/clarity.js` (aviso na primeira abertura, só web e só com `VITE_CLARITY_ID`; toggle "Dados de uso anônimos" no menu do avatar), `<body data-clarity-mask>`, CSP em `public/_headers`, `public/privacidade.html`. O Clarity envia `aria-label` sem mascarar: texto da pessoa vai em `title`, nunca em `aria-label`. Testado em modo local (aviso, aceitar, desligar); CSP e gravação só dá para conferir publicado.
 - Login web direto no Google (publicado em 16/12/2026): a tela do Google passa a mostrar o endereço do app em vez de `…supabase.co`. Os dois URIs estão cadastrados no Google Cloud. Falta conferir um login real. Textos novos do onboarding (passos 1 e 2) publicados junto.
 - Banco conferido em 16/12/2026 (API, só leitura): `places`, `prices`, `nfce_refs` (com `data`) e `items.qty` **já existem** (ignore os "precisa rodar" abaixo). Falta confirmar `20261214120000_seguranca.sql` e `20261216120000_excluir_ambiente.sql` (regras, só visíveis no SQL Editor). O projeto do app (`pgtlrzcmxisjnklcoplz`) não está na conta do conector Supabase do Claude.
 - Sair ou excluir ambiente (publicado em 16/12/2026): na folha Ambientes, quem é o único membro vê "Excluir" (apaga ambiente, listas, histórico e preços; precisa de internet; `deleteEnv`, `src/ambientes.js`); com mais gente, só "Sair". Migration `20261216120000_excluir_ambiente.sql` (único membro apaga, mesmo sem ser o criador) **precisa rodar no Supabase**; sem ela, o não-criador apenas sai. Testado em modo local; falta testar logado.

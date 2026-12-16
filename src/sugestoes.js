@@ -71,7 +71,7 @@ const MOSTRAR_SUGESTOES = false;
 export function suggestHTML(listId, its, list){
   currentSuggestions = MOSTRAR_SUGESTOES ? computeSuggestions(listId, its, list) : [];
   if (!currentSuggestions.length) return "";
-  const chips = currentSuggestions.map(sg => `<span class="sg-chip"><button class="sg-add" data-sg="${esc(sg.key)}" aria-label="Adicionar ${esc(sg.text)}">${ICON_PLUS}<span><b>${esc(sg.text)}</b><small>${esc(sg.why)}</small></span></button><button class="sg-x" data-sg-x="${esc(sg.key)}" aria-label="Não preciso de ${esc(sg.text)} desta vez">×</button></span>`).join("");
+  const chips = currentSuggestions.map(sg => `<span class="sg-chip"><button class="sg-add" data-sg="${esc(sg.key)}" title="Adicionar ${esc(sg.text)}">${ICON_PLUS}<span><b>${esc(sg.text)}</b><small>${esc(sg.why)}</small></span></button><button class="sg-x" data-sg-x="${esc(sg.key)}" title="Não preciso de ${esc(sg.text)} desta vez">×</button></span>`).join("");
   return `<div class="suggest"><div class="sg-head"><span class="sg-title"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>você deve precisar de…</span>${currentSuggestions.length > 1 ? '<button data-act="sg-all">Adicionar todos</button>' : ""}<button data-act="sg-hide">Ocultar</button></div><div class="sg-chips">${chips}</div></div>`;
 }
 

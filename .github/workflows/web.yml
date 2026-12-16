@@ -45,6 +45,7 @@ jobs:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
           VITE_GOOGLE_WEB_CLIENT_ID: ${{ vars.VITE_GOOGLE_WEB_CLIENT_ID }}
+          VITE_CLARITY_ID: ${{ vars.VITE_CLARITY_ID }}
       - name: Deploy
         if: steps.cf.outputs.ok == 'true'
         # anotaaiapp é o endereço novo; lista-app segue no ar para quem já instalou o PWA antigo

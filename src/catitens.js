@@ -28,7 +28,7 @@ export function openCatItems(cid){
     </div>`).join("");
   };
   const words = () => Object.entries(S.learned || {}).filter(([, c]) => c === cid).map(([k]) => k);
-  const wordsHTML = () => { const w = words(); return w.length ? `<h5 class="ci-h">O app aprendeu</h5><div class="ci-words">${w.map(k => `<span class="ci-word">${esc(k)}<button data-act="forget" data-k="${esc(k)}" aria-label="Esquecer ${esc(k)}">×</button></span>`).join("")}</div>` : ""; };
+  const wordsHTML = () => { const w = words(); return w.length ? `<h5 class="ci-h">O app aprendeu</h5><div class="ci-words">${w.map(k => `<span class="ci-word">${esc(k)}<button data-act="forget" data-k="${esc(k)}" title="Esquecer ${esc(k)}">×</button></span>`).join("")}</div>` : ""; };
   const foot = () => {
     if (moving) return `<div class="ci-bar"><span>Mover ${sel.size} para…</span><button class="btn" data-act="mv-cancel">Cancelar</button></div>`;
     if (sel.size) return `<div class="ci-bar"><span>${sel.size} ${sel.size === 1 ? "selecionado" : "selecionados"}</span><button class="btn" data-act="mv">Mover</button><button class="btn danger" data-act="rm">${ICON_TRASH} Excluir</button><button class="btn" data-act="clear" aria-label="Limpar seleção">×</button></div>`;

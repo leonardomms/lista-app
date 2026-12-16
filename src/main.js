@@ -21,6 +21,7 @@ import { atualizarSelo } from "./rede.js";
 import { limpar as limparCache, conferirUsuario } from "./cache.js";
 import { reconectar } from "./dados.js";
 import { iniciarPwa } from "./pwa.js";
+import { iniciarClarity } from "./clarity.js";
 
 /* OTA (OtaKit): confirma que este código abriu bem; sem isso o plugin volta para a versão anterior. Só no app nativo. */
 if (Capacitor.isNativePlatform()) { registrarEventosOta(); OtaKit.notifyAppReady().catch(() => {}); }
@@ -42,6 +43,7 @@ if (Capacitor.isNativePlatform()) {
 
 /* ---------------- boot ---------------- */
 (async function boot(){
+  iniciarClarity();   // espera sozinho o endereço ficar sem token
   /* sem configuração do Supabase: modo local; com Supabase e sem sessão: tela de login com Google */
   if (!D.enabled) { render(); startLocal(); return; }
   /* "logado" = há sessão guardada no aparelho (leitura local, sem rede). Sem sessão guardada: login na hora, sem tela de carregamento.

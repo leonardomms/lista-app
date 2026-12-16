@@ -76,7 +76,7 @@ export function cardHTML(l){
   const total = its.length, checked = its.filter(i=>i.checked).length;
   const pct = total ? Math.round(checked/total*100) : 0;
   const lv = valoresOn() ? listaValor(its) : {text: ""};
-  return `<article class="lcard ${l.done?"done":"active"}" data-open="${esc(l.id)}" tabindex="0" role="button" aria-label="Abrir ${esc(l.title||"lista sem nome")}">
+  return `<article class="lcard ${l.done?"done":"active"}" data-open="${esc(l.id)}" tabindex="0" role="button" title="Abrir ${esc(l.title||"lista sem nome")}">
     <div class="ltop"><h2>${esc(l.title || "Lista sem nome")}</h2>${lv.text ? `<span class="lval">${esc(lv.text)}</span>` : ""}</div>
     <div class="bar6"><i style="width:${l.done?100:pct}%"></i></div>
     <div class="lfoot"><span>${checked} de ${total} ${total === 1 ? "item" : "itens"}</span><span>${l.done?100:pct}%</span></div>
@@ -308,7 +308,7 @@ export function renderPeers(){
   const avs = shown.map(p => `<span class="av" style="--c:${esc((S.profiles[p.by] || {}).color || "#ff6b1a")}">${esc(ini(nameOf(p)))}</span>`).join("")
     + (extra ? `<span class="av more-av">+${extra}</span>` : "");
   const label = ps.length === 1 ? `${nameOf(ps[0])} está nesta lista agora` : `${ps.length} pessoas nesta lista agora`;
-  el.innerHTML = `<button class="peer-stack" aria-label="${esc(label)}" title="${esc(label)}">${avs}<i class="live-dot"></i></button>`;
+  el.innerHTML = `<button class="peer-stack" title="${esc(label)}">${avs}<i class="live-dot"></i></button>`;
   el.onclick = () => {
     const rows = S.peers.map(p => { const nm = nameOf(p); return `<div class="mrow"><span class="av-sm" style="--c:${esc((S.profiles[p.by] || {}).color || "#ff6b1a")}">${esc(ini(nm))}</span><div class="minfo"><b>${esc(nm)}</b></div></div>`; }).join("");
     openSheet(`<h4>Nesta lista agora</h4><p class="sub">${S.peers.length === 1 ? "1 pessoa" : S.peers.length + " pessoas"} com a lista aberta além de você.</p><div class="mlist">${rows}</div><div class="confirm"><button class="btn" data-act="close">Fechar</button></div>`, body => {
