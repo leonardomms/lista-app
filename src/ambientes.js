@@ -151,11 +151,18 @@ export function renameEnv(name){
   if (S.mode === "remote") writeEnvName(name);
   render();
 }
-export function leaveEnv(id){
-  if (P.envs.length <= 1) return;
+/* saindo do último ambiente, a pessoa ganha um "Minha casa" novo (como no primeiro acesso) */
+export async function leaveEnv(id){
   if (S.mode === "remote" && S.myId) enqueue("members/" + id, () => D.leaveEnv(id, S.myId)).catch(onWriteError);
   P.envs = P.envs.filter(e => e.id !== id);
-  if (S.env === id) switchEnv(P.envs[0].id); else saveProfile();
+  if (S.env !== id) { saveProfile(); return; }
+  if (P.envs.length) { switchEnv(P.envs[0].id); return; }
+  semAmbiente();
+  const novo = await createEnv("Minha casa");   // sem rede falha: fica a tela "Entre num ambiente"
+  if (novo) switchEnv(novo);
+}
+function semAmbiente(){
+  unsubs.forEach(u => { try { u(); } catch(e){} }); unsubs = []; closeRoom(); S.env = null; P.current = null; saveProfile(); S.view = "home"; render();
 }
 export function switchEnv(id){
   if (!id) return;
@@ -301,7 +308,7 @@ export function kickedOut(id){
   const nm = envName(id);
   P.envs = P.envs.filter(e => e.id !== id);
   if (P.envs.length) switchEnv(P.envs[0].id);
-  else { unsubs.forEach(u => { try { u(); } catch(e){} }); unsubs = []; closeRoom(); S.env = null; P.current = null; saveProfile(); S.view = "home"; render(); }
+  else semAmbiente();
   toast(`Você foi removido de “${nm}”`);
 }
 export function setMember(uid, body){
@@ -370,7 +377,7 @@ export function openAmbientes(){
   openSheet(`${sheetHead("Ambientes")}${rows || '<p class="sub">Você ainda não está em nenhum ambiente.</p>'}
     <p class="sect">Ações</p>
     <div class="grp">${S.readonly || !cur ? "" : row("invite", ICON_PEOPLE, `Convidar para “${esc(envName(cur))}”`)}${row("newchoice", ICON_PLUS_L, "Novo ambiente")}${S.mode === "remote" && cur ? row("members", ICON_TEAM, "Membros e administração") : ""}</div>
-    ${multi && cur ? `<button class="row-solo red" data-act="leave">Sair de “${esc(envName(cur))}”</button>` : ""}<div id="leaveBox"></div>`, body => {
+    ${(multi || S.mode === "remote") && cur ? `<button class="row-solo red" data-act="leave">Sair de “${esc(envName(cur))}”</button>` : ""}<div id="leaveBox"></div>`, body => {
     body.onclick = e => {
       const r = e.target.closest("[data-env]");
       if (r) { if (r.dataset.env !== S.env) { switchEnv(r.dataset.env); toast(`Agora em “${envName(r.dataset.env)}”`); } closeSheet(); return; }
@@ -379,7 +386,7 @@ export function openAmbientes(){
       if (a === "invite") { closeSheet(); setTimeout(openHelp, 240); }
       else if (a === "newchoice") openProfile("newchoice");
       else if (a === "members") openMembers();
-      else if (a === "leave") $("leaveBox").innerHTML = `<p class="sub" style="margin-top:12px">Sair de “${esc(envName(S.env))}”? As listas continuam lá para quem participa. Para voltar, você vai precisar do código.</p><div class="confirm"><button class="btn" data-act="cancel">Cancelar</button><button class="btn danger" data-act="leave-yes">Sair</button></div>`;
+      else if (a === "leave") $("leaveBox").innerHTML = `<p class="sub" style="margin-top:12px">Sair de “${esc(envName(S.env))}”? As listas continuam lá para quem participa. Para voltar, você vai precisar do convite.${multi ? "" : " Você passa para um ambiente novo, “Minha casa”."}</p><div class="confirm"><button class="btn" data-act="cancel">Cancelar</button><button class="btn danger" data-act="leave-yes">Sair</button></div>`;
       else if (a === "cancel") $("leaveBox").innerHTML = "";
       else if (a === "leave-yes") { const nm = envName(S.env); leaveEnv(S.env); closeSheet(); toast(`Você saiu de “${nm}”`); }
     };
