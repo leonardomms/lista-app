@@ -39,6 +39,8 @@ const CARREGANDO = carregando();
 function setHTML(el, html){ if (el._html !== html) { el.innerHTML = html; el._html = html; } }
 export function renderHome(){
   const body = $("homeBody");
+  /* sem nenhuma lista não há o que procurar: somem o título e a busca */
+  $("homeTitle").hidden = $("searchInput").parentElement.hidden = !S.lists.size;
   if (S.mode === "remote" && S.bootDone && !S.env) {
     setHTML(body, `<div class="empty">${ilustra("convite")}<strong>Falta um ambiente</strong>Crie o seu ou abra o convite que mandaram para você.<div style="margin-top:16px"><button class="btn primary" data-act="onboarding">Criar ambiente</button></div></div>`);
     return;
