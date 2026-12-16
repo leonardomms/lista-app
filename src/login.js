@@ -84,9 +84,12 @@ export function showLogin(){
   const entrar = async acao => {
     btn.disabled = true; err.hidden = true; btn.querySelector(".rotulo").textContent = "Entrando…";
     try { await acao(); }
-    catch(e){ diag.err = String((e && e.message) || e); err.textContent = msgErro(e); err.hidden = false; btn.disabled = false; btn.innerHTML = BOTAO; }
+    catch(e){ diag.err = String((e && e.message) || e); err.textContent = msgErro(e); err.hidden = false; liberar(); }
   };
+  const liberar = () => { btn.disabled = false; btn.innerHTML = BOTAO; };
   btn.onclick = () => entrar(loginComGoogle);
+  /* "voltar" na tela do Google devolve a página do cache do navegador como estava: solta o botão */
+  window.addEventListener("pageshow", e => { if (e.persisted) liberar(); });
   const volta = Capacitor.isNativePlatform() ? null : retornoDoGoogle();
   if (volta) entrar(() => concluirLogin(volta));
 }
