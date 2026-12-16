@@ -59,6 +59,7 @@ Handoff de 16/12/2026.
 - Depois: decidir se o ícone do app segue o favicon (preto com cesta laranja) e quando redirecionar `lista-app.pages.dev` para o endereço novo.
 
 ## Progresso
+- Política de privacidade em modal (publicado em 16/12/2026): `openPrivacidade` (`src/privacidade.js`) lê o texto de `public/privacidade.html` (menu do avatar e aviso do Clarity), com X para fechar e subtítulos em `h2`; `.login` desceu para z-index 39. Toggles do menu ganharam subtexto. Falta: conferir no aparelho.
 - Caixa de sugestões no app (publicado em 16/12/2026; migration rodada e admin inserido): menu do avatar → "Sugestões recebidas" (só quem está em `app_admins`, via `is_app_admin`), com prints por link assinado, "Marcar como feito" e o aviso "nós fizemos" (`src/sugestoes.js`, `afterBootFeedback` no `src/main.js`; `img-src` do `public/_headers` inclui o Supabase). Falta: testar logado.
 - Prints na sugestão (publicado em 16/12/2026; migration rodada e admin inserido): até 3 imagens, reduzidas no aparelho e enviadas ao bucket privado `feedback` (caminhos em `feedback.ctx.prints`; `src/sugestoes.js`); confirmação agora "Feedback enviado!". Migration `20261216130000_feedback_prints.sql` já rodou. Falta: envio logado real.
 - Clarity legível e política no menu (publicado em 16/12/2026): `data-clarity-unmask` no `body`, máscaras só no que identifica pessoas, aviso reaparece para quem já tinha aceitado (`lista-consent-v2`), "Política de privacidade" no fim do menu do avatar. Falta: conferir numa gravação que as máscaras funcionam.

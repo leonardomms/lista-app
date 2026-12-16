@@ -3,6 +3,7 @@
    Nome de pessoa, e-mail, foto, nome de ambiente, nota fiscal e sugestões levam data-clarity-mask (ou openSheet com {mask:true}).
    O Clarity envia aria-label sem mascarar: nome de pessoa nunca vai em aria-label; use title, que ele apaga. */
 import { Capacitor } from "@capacitor/core";
+import { openPrivacidade } from "./privacidade.js";
 
 const ID = (import.meta.env.VITE_CLARITY_ID || "").trim();
 const KEY = "lista-consent-v2";   // "1" aceitou, "0" recusou, ausente = ainda não perguntou
@@ -40,6 +41,6 @@ export function iniciarClarity(){
   el.className = "consent"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Dados de uso");
   el.innerHTML = `<p>Para melhorar o app, gravamos como ele é usado, incluindo itens e nomes de listas. Nomes de pessoas, e-mail e foto ficam ocultos. <a href="./privacidade.html" target="_blank">Política de privacidade</a></p>
     <div><button class="btn" data-ok="0">Não, obrigado</button><button class="btn primary" data-ok="1">Ok</button></div>`;
-  el.onclick = e => { const b = e.target.closest("[data-ok]"); if (!b) return; el.remove(); setConsent(b.dataset.ok === "1"); };
+  el.onclick = e => { if (e.target.closest("a")) { e.preventDefault(); openPrivacidade(); return; } const b = e.target.closest("[data-ok]"); if (!b) return; el.remove(); setConsent(b.dataset.ok === "1"); };
   document.body.appendChild(el);
 }

@@ -6,6 +6,7 @@ import { isNetErr, redeCaiu, redeOk } from "./rede.js";
 import * as D from "./data.js";
 import { sair } from "./login.js";
 import { render, liMap, secMap, announce, openList, flushAll, updateAddChip, openSheet, closeSheet, sheetHead, watchChange, toast, setupRoom, renderPeers } from "./ui.js";
+import { openPrivacidade } from "./privacidade.js";
 import { sgHidden, canFeedback, openFeedback, openInbox } from "./sugestoes.js";
 import { openImportar } from "./nfce.js";
 import { openNotas, contarNotas } from "./notas.js";
@@ -433,8 +434,8 @@ export function openProfile(view){
     <div class="grp">${S.readonly || !cur ? "" : row("invite", ICON_PEOPLE, `Convidar para “<span data-clarity-mask="true">${esc(envName(cur))}</span>”`)}${row("new", ICON_PLUS_L, "Novo ambiente")}</div>
     ${S.mode === "remote" && cur ? `<p class="sect">Notas</p><div class="grp">${notasRows}</div>` : ""}
     <p class="sect">Preferências</p>
-    <div class="grp"><button class="row sw-row" data-act="valores" role="switch" aria-checked="${valoresOn()}"><span class="rl">Valores na lista</span><i class="switch" aria-hidden="true"></i></button>${temClarity() ? `<button class="row sw-row" data-act="uso" role="switch" aria-checked="${consentiu()}"><span class="rl">Dados de uso</span><i class="switch" aria-hidden="true"></i></button>` : ""}</div>
-    <div class="divider"></div><div class="grp">${fbRows}<a class="row" href="./privacidade.html" target="_blank" rel="noopener">${ICON_SHIELD}<span class="rl">Política de privacidade</span></a></div>
+    <div class="grp"><button class="row sw-row" data-act="valores" role="switch" aria-checked="${valoresOn()}"><span class="rl">Valores na lista<small>Mostra preços e o total estimado</small></span><i class="switch" aria-hidden="true"></i></button>${temClarity() ? `<button class="row sw-row" data-act="uso" role="switch" aria-checked="${consentiu()}"><span class="rl">Dados de uso<small>Ajudar a melhorar o app com meus dados</small></span><i class="switch" aria-hidden="true"></i></button>` : ""}</div>
+    <div class="divider"></div><div class="grp">${fbRows}${row("privacidade", ICON_SHIELD, "Política de privacidade")}</div>
     ${S.mode === "remote" ? `<div class="divider"></div><button class="row-solo" data-act="logout">${ICON_EXIT}Sair</button>` : ""}
     <p class="app-version" id="appVersion">${esc(versaoTexto)}</p>
     <div id="diagBox" hidden><p class="app-version" style="margin-top:4px">${esc(otaLinha())}</p><p class="app-version" style="margin-top:4px">${esc(D.diagLinha())}</p><p class="app-version" style="margin-top:4px">${esc(C.textoDiag())}</p></div>`, body => {
@@ -449,6 +450,7 @@ export function openProfile(view){
       else if (a === "invite") { closeSheet(); openHelp(); }
       else if (a === "feedback") openFeedback("perfil");
       else if (a === "inbox") openInbox();
+      else if (a === "privacidade") openPrivacidade();
       else if (a === "new") openProfile("new");
       else if (a === "nfce") { closeSheet(); setTimeout(openImportar, 240); }
       else if (a === "notas") openNotas();

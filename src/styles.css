@@ -341,7 +341,7 @@ a.row{color:inherit;text-decoration:none}
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
 
 /* tela de login */
-.login{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;text-align:center;overflow:auto;background-color:#000;color:var(--fg);padding:var(--safe-top) 24px calc(var(--safe-bottom) + 32px)}
+.login{position:fixed;inset:0;z-index:39;display:flex;flex-direction:column;align-items:center;text-align:center;overflow:auto;background-color:#000;color:var(--fg);padding:var(--safe-top) 24px calc(var(--safe-bottom) + 32px)}
 .login-mid{flex:1;align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px 0;color:#ff8538}
 .login-ilu{width:128px;height:128px;animation:login-surge .6s ease-out both}
 .login-nome{margin:0;color:#fff;font-size:32px;font-weight:700;letter-spacing:-.02em}
@@ -448,6 +448,8 @@ a.row{color:inherit;text-decoration:none}
 .ncard>svg{color:var(--muted);flex:none}
 .nota-tot{font-family:var(--mono);font-size:14px;color:var(--fg);font-variant-numeric:tabular-nums;flex:none}
 .sw-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.grp .sw-row .rl{white-space:normal;padding-block:8px}
+.sw-row small{display:block;margin-top:2px;font-size:13px;font-weight:400;line-height:1.35;color:var(--muted)}
 .switch{flex:none;position:relative;width:44px;height:26px;border-radius:999px;background:var(--surface);border:1px solid var(--line-strong);transition:background .2s,border-color .2s}
 .switch::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--muted);transition:transform .2s,background .2s}
 .sw-row[aria-checked="true"] .switch{background:var(--accent);border-color:var(--accent)}
@@ -544,3 +546,10 @@ a.row{color:inherit;text-decoration:none}
 .consent a{color:var(--muted)}
 .consent div{display:flex;gap:8px}
 .consent .btn{flex:1}
+body:has(#sheet:not([hidden])) .consent{display:none}
+.priv{color:var(--muted);font-size:15px;line-height:1.55}
+.priv h2{color:var(--fg);font-size:15px;font-weight:600;margin:20px 0 4px}
+.priv h2:first-child{margin-top:0}
+.priv h2+p{margin-top:0}
+.sh-head [data-act="close"]{font-size:24px;line-height:1}
+.priv a{color:var(--accent-text)}
