@@ -8,7 +8,7 @@ App de lista de compras colaborativa em tempo real, migrado de um artefato do Cl
 - Repositório `leonardomms/lista-app`. O push precisa dessa conta: se o `gh` estiver em outra (erro 403), `gh auth switch -u leonardomms` e voltar depois.
 - Segredos ficam no GitHub Actions (Cloudflare, Supabase, OtaKit, keystore). O token do Cloudflare (`lista-app-deploy`) vence em 14/12/2027.
 - Endereço novo (publicado em 16/12/2026): o `web.yml` publica em `notaai` (https://notaai.pages.dev) e segue publicando em `lista-app`. A URL já está nas Redirect URLs do Supabase.
-- Login web: a URL do site precisa estar em Supabase → Authentication → URL Configuration → Redirect URLs.
+- Login web: vai direto ao Google (`src/login.js`); cada endereço do site precisa estar em Google Cloud → Credenciais → cliente OAuth web → URIs de redirecionamento autorizados (`https://notaai.pages.dev/`, `https://lista-app.pages.dev/`).
 - PWA: código novo chega ao reabrir o app; ícone e nome podem demorar um dia ou mais.
 
 ## Referências
@@ -49,6 +49,7 @@ App de lista de compras colaborativa em tempo real, migrado de um artefato do Cl
 - Cada etapa é feita em conversa própria; o `CLAUDE.md` e o `PREVISAO.md` são a memória entre elas.
 
 ## Próximos passos
+- **Rever depois (adiado pelo usuário):** conferir no SQL Editor do Supabase se `20261214120000_seguranca.sql` e `20261216120000_excluir_ambiente.sql` rodaram (consultar `pg_policies`).
 Handoff de 16/12/2026.
 - Testar o convite no celular (PWA) com uma segunda conta Google.
 - Testar o login com Google em https://notaai.pages.dev e conferir login, ícone e nome no celular.
@@ -57,6 +58,8 @@ Handoff de 16/12/2026.
 - Depois: decidir se o ícone do app segue o favicon (preto com cesta laranja) e quando redirecionar `lista-app.pages.dev` para o endereço novo.
 
 ## Progresso
+- Login web direto no Google (publicado em 16/12/2026): a tela do Google passa a mostrar o endereço do app em vez de `…supabase.co`. Os dois URIs estão cadastrados no Google Cloud. Falta conferir um login real. Textos novos do onboarding (passos 1 e 2) publicados junto.
+- Banco conferido em 16/12/2026 (API, só leitura): `places`, `prices`, `nfce_refs` (com `data`) e `items.qty` **já existem** (ignore os "precisa rodar" abaixo). Falta confirmar `20261214120000_seguranca.sql` e `20261216120000_excluir_ambiente.sql` (regras, só visíveis no SQL Editor). O projeto do app (`pgtlrzcmxisjnklcoplz`) não está na conta do conector Supabase do Claude.
 - Sair ou excluir ambiente (publicado em 16/12/2026): na folha Ambientes, quem é o único membro vê "Excluir" (apaga ambiente, listas, histórico e preços; precisa de internet; `deleteEnv`, `src/ambientes.js`); com mais gente, só "Sair". Migration `20261216120000_excluir_ambiente.sql` (único membro apaga, mesmo sem ser o criador) **precisa rodar no Supabase**; sem ela, o não-criador apenas sai. Testado em modo local; falta testar logado.
 - Convite e primeiro acesso (publicado em 16/12/2026): "Convidar" abre direto o WhatsApp na escolha do contato (`openHelp`, `src/ambientes.js`; o link vai só dentro da mensagem; substitui a folha com campo, link e e-mail). Saiu toda entrada por "colar link/código": entra-se só abrindo o convite (APK pausado fica sem como entrar). Sem ambiente, abre o onboarding em 3 passos (criar ambiente, convidar, primeira lista; `src/onboarding.js`, `.onb`), também após sair ou ser removido do último; o app não cria mais "Minha casa" sozinho no modo remoto. Testado em modo local; falta testar logado.
 - Ícone novo do PWA (publicado em 16/12/2026): lápis no quadrado (Doodle Icons, o antigo desenho da lista vazia), laranja #ff8538 em fundo preto, traço original: `public/icon-192.png`, `icon-512.png`, `favicon.svg` (traço levemente reforçado). Login: o mesmo ícone (128 px) no lugar da cesta, com "Anota aí" em branco (`ILU_LOGIN`, `.login-*`). O acento do app segue #ff6b1a; ícone do APK não mudou (pausado). A lista vazia passou a usar o carrinho do mesmo conjunto (`item` em `src/ilustracoes.js`; publicado em 16/12/2026). Falta: conferir no aparelho.

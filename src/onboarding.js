@@ -16,7 +16,7 @@ export function showOnboarding(){
     el.innerHTML = `${ilustra(desenho)}<h2>${titulo}</h2><p>${texto}</p>${acoes}`;
   };
   const criar = () => {
-    passo("casa", "Dê um nome ao ambiente",
+    passo("casa", "Crie um ambiente",
       "É onde ficam suas listas. Pode ser sua casa, a república ou o churrasco da firma.",
       `<form id="onbForm"><input id="onbNome" maxlength="40" autocomplete="off" placeholder="Ex.: Minha casa" aria-label="Nome do ambiente"><button class="btn primary lg" type="submit">Criar ambiente</button></form>`);
     $("onbForm").onsubmit = async e => {
@@ -29,7 +29,7 @@ export function showOnboarding(){
   };
   const convidar = () => {
     passo("convite", "Convide alguém",
-      `Escolha o contato no WhatsApp. A pessoa entra em “${esc(envName(S.env))}” pelo link.`,
+      `As pessoas entram em “${esc(envName(S.env))}” pelo link que você enviar.`,
       `<div class="onb-acoes"><button class="btn primary lg" data-onb="chamar">Convidar pelo WhatsApp</button><button class="btn lg" data-onb="seguir">Agora não</button></div>`);
     el.onclick = e => {
       const a = e.target.closest("[data-onb]"); if (!a) return;
