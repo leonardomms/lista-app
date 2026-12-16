@@ -19,4 +19,4 @@ Cada etapa em conversa própria. Ao terminar, registrar aqui e em "Progresso" no
 - Ilustrações nas telas vazias e de carregamento (Doodle Icons): publicado; falta conferir no aparelho.
 - Revisão de segurança antes dos testes com amigos: correções publicadas; falta rodar a migration `20261214120000_seguranca.sql` e testar logado com a CSP.
 - Convite por WhatsApp/e-mail com entrada direta na lista: publicado no PWA, falta testar com outra conta.
-- Clarity com consentimento: código pronto; falta o ID do projeto, publicar e conferir a máscara.
+- Clarity com consentimento: publicado; falta conferir a máscara numa gravação.
