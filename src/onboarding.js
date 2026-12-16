@@ -40,8 +40,8 @@ export function showOnboarding(){
   const lista = () => {
     passo("item", "Crie sua primeira lista",
       "Escreva ou fale os itens. As categorias se organizam sozinhas.",
-      `<button class="btn primary lg" data-onb="lista">Criar lista</button>`);
-    el.onclick = e => { if (e.target.closest("[data-onb]")) { el.remove(); createList(); } };
+      `<div class="onb-acoes"><button class="btn primary lg" data-onb="lista">Criar lista</button><button class="btn lg" data-onb="pular">Agora não</button></div>`);
+    el.onclick = e => { const a = e.target.closest("[data-onb]"); if (!a) return; el.remove(); if (a.dataset.onb === "lista") createList(); };
   };
   criar();
 }
