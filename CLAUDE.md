@@ -59,6 +59,7 @@ Handoff de 16/12/2026.
 - Depois: decidir se o ícone do app segue o favicon (preto com cesta laranja) e quando redirecionar `lista-app.pages.dev` para o endereço novo.
 
 ## Progresso
+- Notas atrás do toggle (publicado em 16/12/2026): "Valores na lista" vem desligado (`valoresOn`, `src/precos.js`) e também mostra/oculta a seção Notas do menu do avatar e "Importar nota" no ⋮ da lista; o subtexto avisa que nota é só do RS. Conferido no `vite` sem login. Falta: conferir logado e no celular.
 - Nova hierarquia da home (publicado em 16/12/2026): só o card é caixa. Ambiente vira texto, busca (abre ao tocar, `S.searchOpen`) e Categorias viram ícones no topo, abas com sublinhado, card compacto com anel de progresso, "x de y itens" e valor (`index.html`, `cardHTML` em `src/ui.js`, `src/styles.css`). Conferido no `vite` com dados falsos. Falta: testar logado e no celular.
 - Instalar o PWA (16/12/2026, publicado): faixa "Instalar app" com × no topo da tela inicial, de borda a borda (`#instalar`, `src/pwa.js`; o × vale para o aparelho) e a mesma opção no menu do avatar. Só aparece quando o navegador oferece instalação (`beforeinstallprompt`: Chrome/Edge; não no Firefox nem no iOS). Conferido no `vite` com evento simulado. Falta: testar no celular.
 - Splash do PWA (publicado em 16/12/2026): `background_color` e `theme_color` do `public/manifest.webmanifest` em #000000, mesmo preto do ícone. Falta: conferir no Android (manifesto pode levar um dia ou mais para atualizar).

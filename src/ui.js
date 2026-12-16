@@ -644,7 +644,7 @@ export function openListMenu(){
     <p class="sect" style="margin-top:14px">Itens</p>
     <div class="grp">${row("checkall", ICON_CHECKBIG, "Marcar todos os itens")}${row("uncheck", ICON_UNDO, "Desmarcar todos os itens")}${row("clear", ICON_BROOM, "Remover itens riscados")}${row("reorder", ICON_SORT, "Reordenar itens e categorias")}</div>
     <p class="sect">Lista</p>
-    <div class="grp">${row("cats", ICON_TAG, "Editar categorias")}${row("dup", ICON_COPY, "Duplicar lista")}${S.mode === "remote" ? row("nfce", ICON_RECEIPT, "Importar nota") : ""}${row("help", ICON_PEOPLE, "Compartilhar com alguém")}</div>
+    <div class="grp">${row("cats", ICON_TAG, "Editar categorias")}${row("dup", ICON_COPY, "Duplicar lista")}${S.mode === "remote" && valoresOn() ? row("nfce", ICON_RECEIPT, "Importar nota") : ""}${row("help", ICON_PEOPLE, "Compartilhar com alguém")}</div>
     <button class="row-solo red" data-act="del">Excluir lista</button><div id="confirmBox"></div>`, body => {
     body.onclick = e => {
       const b = e.target.closest("[data-act]"); if (!b) return;

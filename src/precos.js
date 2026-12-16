@@ -25,7 +25,7 @@ export function pricesOf(key){
 
 /* valores sutis na lista (por item e por categoria); ligado por padrão, escolha guardada no aparelho */
 const VAL_KEY = "lista-valores-v1";
-export const valoresOn = () => { try { return localStorage.getItem(VAL_KEY) !== "0"; } catch(e){ return true; } };
+export const valoresOn = () => { try { return localStorage.getItem(VAL_KEY) === "1"; } catch(e){ return false; } };
 export const setValoresOn = on => { try { localStorage.setItem(VAL_KEY, on ? "1" : "0"); } catch(e){} };
 const num = n => Number(n).toLocaleString("pt-BR", {minimumFractionDigits: 2, maximumFractionDigits: 2});
 export const qtyOf = it => (it && it.qty > 1 ? it.qty : 1);

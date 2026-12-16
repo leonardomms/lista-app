@@ -433,9 +433,9 @@ export function openProfile(view){
   openSheet(`<div class="prof-head" data-clarity-mask="true"><span class="av-lg">${esc(ini)}${foto ? `<img class="av-img" src="${esc(foto)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</span><div><b>${esc(S.meName || (S.mode === "local" ? "Modo local" : "Você"))}</b>${S.meEmail ? `<small class="prof-mail">${esc(S.meEmail)}</small>` : ""}</div></div>
     <p class="sect" style="margin-top:6px">Ambiente</p>
     <div class="grp">${S.readonly || !cur ? "" : row("invite", ICON_PEOPLE, `Convidar para “<span data-clarity-mask="true">${esc(envName(cur))}</span>”`)}${row("new", ICON_PLUS_L, "Novo ambiente")}</div>
-    ${S.mode === "remote" && cur ? `<p class="sect">Notas</p><div class="grp">${notasRows}</div>` : ""}
+    ${S.mode === "remote" && cur ? `<div id="notasSec"${valoresOn() ? "" : " hidden"}><p class="sect">Notas</p><div class="grp">${notasRows}</div></div>` : ""}
     <p class="sect">Preferências</p>
-    <div class="grp"><button class="row sw-row" data-act="valores" role="switch" aria-checked="${valoresOn()}"><span class="rl">Valores na lista<small>Mostra preços e o total estimado</small></span><i class="switch" aria-hidden="true"></i></button>${temClarity() ? `<button class="row sw-row" data-act="uso" role="switch" aria-checked="${consentiu()}"><span class="rl">Dados de uso<small>Ajudar a melhorar o app com meus dados</small></span><i class="switch" aria-hidden="true"></i></button>` : ""}</div>
+    <div class="grp"><button class="row sw-row" data-act="valores" role="switch" aria-checked="${valoresOn()}"><span class="rl">Valores na lista<small>Preços, total e notas fiscais (só do RS)</small></span><i class="switch" aria-hidden="true"></i></button>${temClarity() ? `<button class="row sw-row" data-act="uso" role="switch" aria-checked="${consentiu()}"><span class="rl">Dados de uso<small>Ajudar a melhorar o app com meus dados</small></span><i class="switch" aria-hidden="true"></i></button>` : ""}</div>
     <div class="divider"></div><div class="grp">${fbRows}${podeInstalar() ? row("instalar", ICON_INSTALL, "Instalar app") : ""}${row("privacidade", ICON_SHIELD, "Política de privacidade")}</div>
     ${S.mode === "remote" ? `<div class="divider"></div><button class="row-solo" data-act="logout">${ICON_EXIT}Sair</button>` : ""}
     <p class="app-version" id="appVersion">${esc(versaoTexto)}</p>
@@ -456,7 +456,7 @@ export function openProfile(view){
       else if (a === "new") openProfile("new");
       else if (a === "nfce") { closeSheet(); setTimeout(openImportar, 240); }
       else if (a === "notas") openNotas();
-      else if (a === "valores") { setValoresOn(!valoresOn()); b.setAttribute("aria-checked", String(valoresOn())); render(); }
+      else if (a === "valores") { setValoresOn(!valoresOn()); b.setAttribute("aria-checked", String(valoresOn())); const n = $("notasSec"); if (n) n.hidden = !valoresOn(); render(); }
       else if (a === "uso") { const ok = !consentiu(); setConsent(ok); b.setAttribute("aria-checked", String(ok)); }
       else if (a === "logout") { closeSheet(); sair(); }
     };
