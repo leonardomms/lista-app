@@ -5,7 +5,7 @@ export const S = {
   mode:"loading", db:null, userApi:null, room:null,
   lists:new Map(), items:new Map(), history:new Map(), prices:new Map(), nfce:new Map(), customCats:[], catOverrides:{}, learned:{}, places:null, catPlaces:null,
   loaded:{lists:false, items:false},
-  view:"home", listId:null, search:"", showDone:false,
+  view:"home", listId:null, search:"", searchOpen:false, showDone:false,
   readonly:false, peers:[], profiles:{}, dragging:false, pendingRender:false,
   addCat:null, addCatManual:false, selectedCat:null
 };

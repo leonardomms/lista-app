@@ -40,7 +40,9 @@ function setHTML(el, html){ if (el._html !== html) { el.innerHTML = html; el._ht
 export function renderHome(){
   const body = $("homeBody");
   /* sem nenhuma lista não há o que procurar: somem o título e a busca */
-  $("homeTitle").hidden = $("searchInput").parentElement.hidden = !S.lists.size;
+  $("homeTitle").hidden = $("searchBtn").hidden = $("catsBtn").hidden = !S.lists.size;
+  const busca = !!S.lists.size && (S.searchOpen || !!S.search);
+  $("searchInput").parentElement.hidden = !busca; $("searchBtn").setAttribute("aria-expanded", busca);
   if (S.mode === "remote" && S.bootDone && !S.env) {
     setHTML(body, `<div class="empty">${ilustra("convite")}<strong>Falta um ambiente</strong>Crie o seu ou abra o convite que mandaram para você.<div style="margin-top:16px"><button class="btn primary" data-act="onboarding">Criar ambiente</button></div></div>`);
     return;
@@ -64,7 +66,7 @@ export function renderHome(){
     return;
   }
   const tabDone = !!S.showDone, shown = tabDone ? done : active;
-  let html = `<div class="pillrow"><button class="fpill" data-act="tab-active" aria-pressed="${!tabDone}">Ativas · ${active.length}</button><button class="fpill" data-act="tab-done" aria-pressed="${tabDone}">Concluídas · ${done.length}</button><button class="iconbtn" data-act="cats" aria-label="Categorias">${ICON_TAG}</button></div>`;
+  let html = `<div class="pillrow"><button class="fpill" data-act="tab-active" aria-pressed="${!tabDone}">Ativas · ${active.length}</button><button class="fpill" data-act="tab-done" aria-pressed="${tabDone}">Concluídas · ${done.length}</button></div>`;
   if (!shown.length) html += q ? vazio("busca", `Nada encontrado para “${esc(S.search)}”`, "Tente outra palavra ou o nome de um item.")
     : tabDone ? vazio("feitas", "Nenhuma lista concluída", "Quando todos os itens forem riscados, a lista vem para cá.")
     : vazio("cesta", "Nenhuma lista ativa", S.readonly ? "Quando alguém criar uma lista, ela aparece aqui." : "Toque no + para criar uma lista.");
@@ -77,9 +79,9 @@ export function cardHTML(l){
   const pct = total ? Math.round(checked/total*100) : 0;
   const lv = valoresOn() ? listaValor(its) : {text: ""};
   return `<article class="lcard ${l.done?"done":"active"}" data-open="${esc(l.id)}" tabindex="0" role="button" title="Abrir ${esc(l.title||"lista sem nome")}">
-    <div class="ltop"><h2>${esc(l.title || "Lista sem nome")}</h2>${lv.text ? `<span class="lval">${esc(lv.text)}</span>` : ""}</div>
-    <div class="bar6"><i style="width:${l.done?100:pct}%"></i></div>
-    <div class="lfoot"><span>${checked} de ${total} ${total === 1 ? "item" : "itens"}</span><span>${l.done?100:pct}%</span></div>
+    <div class="ring" style="--p:${l.done?100:pct}" aria-hidden="true"></div>
+    <div class="lmain"><h2>${esc(l.title || "Lista sem nome")}</h2><div class="lsub">${checked} de ${total} ${total === 1 ? "item" : "itens"}</div></div>
+    ${lv.text ? `<span class="lval">${esc(lv.text)}</span>` : ""}
   </article>`;
 }
 
@@ -806,12 +808,20 @@ export function bindEvents(){
   $("scrim").onclick = closeSheet;
   bindSheetSwipe();
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("sheet").hidden) closeSheet(); });
+  $("catsBtn").innerHTML = ICON_TAG;
+  $("catsBtn").onclick = () => openCatManager();
+  /* a busca só ocupa a tela quando pedida; fechar limpa o filtro */
+  $("searchBtn").onclick = () => {
+    S.searchOpen = !(S.searchOpen || S.search);
+    if (!S.searchOpen) { S.search = ""; $("searchInput").value = ""; }
+    renderHome();
+    if (S.searchOpen) $("searchInput").focus();
+  };
   $("searchInput").addEventListener("input", e => { S.search = e.target.value; renderHome(); });
   $("homeBody").addEventListener("click", e => {
     if (e.target.closest('[data-act="onboarding"]')) { showOnboarding(); return; }
     if (e.target.closest('[data-act="tab-active"]')) { S.showDone = false; renderHome(); return; }
     if (e.target.closest('[data-act="tab-done"]')) { S.showDone = true; renderHome(); return; }
-    if (e.target.closest('[data-act="cats"]')) { openCatManager(); return; }
     const c = e.target.closest("[data-open]"); if (c) openList(c.dataset.open);
   });
   $("homeBody").addEventListener("keydown", e => {
