@@ -17,7 +17,7 @@ export function registrarEventosOta(){
   }
 }
 export async function carregarVersao(){
-  if (!Capacitor.isNativePlatform()) return (versaoTexto = "Versão dev");
+  if (!Capacitor.isNativePlatform()) return (versaoTexto = "");
   let nativa = "", ota = "";
   try { nativa = (await App.getInfo()).version || ""; } catch(e){}
   try {

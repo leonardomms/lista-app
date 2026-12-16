@@ -1,5 +1,6 @@
 /* Sugestões: ritmo de compra de cada item e sugestões de quem usa o app. */
 import { keyOf, guessCat, allCats } from "./categorias.js";
+import * as D from "./data.js";
 import { S, $, esc } from "./estado.js";
 import { itemsOf, write, onWriteError, newId } from "./dados.js";
 import { render, openSheet, closeSheet, toast } from "./ui.js";
@@ -81,8 +82,8 @@ export const FB_KINDS = [["ideia", "Ideia"], ["problema", "Algo deu errado"], ["
 export const FB_PH = {ideia: "Ex.: queria poder colocar a quantidade de cada item", problema: "O que aconteceu? O que você esperava que acontecesse?", elogio: "O que você mais gosta no app?"};
 export function lsGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
 export function lsSet(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
-/* desligado até o Passo 7, que porta as sugestões para a tabela feedback */
-export function canFeedback(){ return false; }
+/* só envio: grava na tabela feedback (lida no painel do Supabase). Caixa de entrada e aviso de "feito" ainda não portados. */
+export function canFeedback(){ return S.mode === "remote"; }
 export function showFbPrompt(){ return canFeedback() && !lsGet("fb-prompt") && S.history.size >= 3; }
 export function openFeedback(from){
   let kind = "ideia";
@@ -101,19 +102,17 @@ export function openFeedback(from){
         send.disabled = true; send.textContent = "Enviando…";
         if (await sendFeedback(kind, text, from)) {
           lsSet("fb-prompt", "sent");
-          body.innerHTML = `<div class="finish" style="padding:20px 8px 8px"><div class="ring" style="width:72px;height:72px">${ICON_CHECK_XL}</div><h2>Enviado, <em>obrigado!</em></h2><p>Sua sugestão chegou. Quando ela virar realidade no app, você fica sabendo.</p><div class="finish-actions"><button class="btn" data-act="cancel">Fechar</button></div></div>`;
+          body.innerHTML = `<div class="finish" style="padding:20px 8px 8px"><div class="ring" style="width:72px;height:72px">${ICON_CHECK_XL}</div><h2>Enviado, <em>obrigado!</em></h2><p>Sua sugestão chegou.</p><div class="finish-actions"><button class="btn" data-act="cancel">Fechar</button></div></div>`;
         } else { send.disabled = false; send.textContent = "Enviar"; }
       }
     };
   });
 }
 export async function sendFeedback(kind, text, from){
-  if (!canFeedback()) { toast(S.mode === "local" ? "No modo local, as sugestões não são enviadas." : "Você não tem permissão para enviar sugestões."); return false; }
-  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const ctx = {screen: from || S.view, env: S.envName || "", version: APP_VERSION, device: (navigator.userAgent || "").slice(0, 180), lang: navigator.language || ""};
   try {
-    await S.db.doc(`feedback/${S.myId}/msgs/${id}`).set({kind, text, at: Date.now(), ctx});
-    await S.db.doc(`feedback/${S.myId}`).set({lastAt: Date.now()});
+    const { error } = await D.comPrazo(() => D.sb.from("feedback").insert({kind, text, ctx}));
+    if (error) throw error;
     return true;
   } catch(e){ toast("Não consegui enviar agora. Tente de novo em instantes."); return false; }
 }

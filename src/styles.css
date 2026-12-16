@@ -9,7 +9,7 @@
   --glow:0 0 0 transparent;
   --danger:#F87171; --danger-soft:rgba(248,113,113,.12);
   --shadow:0 8px 28px rgba(0,0,0,.4);
-  --card-active:linear-gradient(145deg,#2A1B12,#1B1512 60%,#17171A); --card-active-line:#4A2E1C;
+
   --display:"Geist", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --body:"Geist", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono:"Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
@@ -45,11 +45,10 @@ h1{font-family:var(--display);font-weight:700;font-size:32px;letter-spacing:-.03
 .search input::placeholder{color:var(--muted)}
 .pillrow{display:flex;align-items:center;gap:8px;margin-bottom:16px}
 .fpill{height:44px;padding:0 16px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:14px;font-weight:500;color:var(--muted);white-space:nowrap}
-.fpill[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent-text)}
+.fpill[aria-pressed="true"]{background:var(--surface-2);border-color:var(--line-strong);color:var(--fg)}
 .pillrow .iconbtn{margin-left:auto}
 .lists{display:flex;flex-direction:column;gap:14px}
 .lcard{display:block;background:var(--surface);border:1px solid var(--line);border-radius:28px;padding:20px;cursor:pointer;position:relative;overflow:hidden;transition:transform .12s}
-.lcard.active{background:var(--card-active);border-color:var(--card-active-line)}
 .lcard:active{transform:scale(.99)}
 .lcard .ltop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .lcard h2{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0;line-height:1.2;overflow-wrap:anywhere;min-width:0}

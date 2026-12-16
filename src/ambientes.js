@@ -433,7 +433,8 @@ export function openProfile(view){
     <div class="grp">${S.readonly || !cur ? "" : row("invite", ICON_PEOPLE, `Convidar para “${esc(envName(cur))}”`)}${row("new", ICON_PLUS_L, "Novo ambiente")}</div>
     ${S.mode === "remote" && cur ? `<p class="sect">Notas</p><div class="grp">${notasRows}</div>` : ""}
     <p class="sect">Preferências</p>
-    <div class="grp"><button class="row sw-row" data-act="valores" role="switch" aria-checked="${valoresOn()}"><span class="rl">Valores na lista</span><i class="switch" aria-hidden="true"></i></button>${temClarity() ? `<button class="row sw-row" data-act="uso" role="switch" aria-checked="${consentiu()}"><span class="rl">Dados de uso anônimos</span><i class="switch" aria-hidden="true"></i></button>` : ""}${fbRows}</div>
+    <div class="grp"><button class="row sw-row" data-act="valores" role="switch" aria-checked="${valoresOn()}"><span class="rl">Valores na lista</span><i class="switch" aria-hidden="true"></i></button>${temClarity() ? `<button class="row sw-row" data-act="uso" role="switch" aria-checked="${consentiu()}"><span class="rl">Dados de uso anônimos</span><i class="switch" aria-hidden="true"></i></button>` : ""}</div>
+    ${fbRows ? `<div class="divider"></div><div class="grp">${fbRows}</div>` : ""}
     ${S.mode === "remote" ? `<div class="divider"></div><button class="row-solo" data-act="logout">${ICON_EXIT}Sair</button>` : ""}
     <p class="app-version" id="appVersion">${esc(versaoTexto)}</p>
     <div id="diagBox" hidden><p class="app-version" style="margin-top:4px">${esc(otaLinha())}</p><p class="app-version" style="margin-top:4px">${esc(D.diagLinha())}</p><p class="app-version" style="margin-top:4px">${esc(C.textoDiag())}</p></div>`, body => {
