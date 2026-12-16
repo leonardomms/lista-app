@@ -32,7 +32,7 @@ export function openHelp(){
 
 /* ---------------- ambientes ---------------- */
 /* link base dos convites: o site publicado */
-export const APP_LINK = import.meta.env.VITE_APP_LINK || "https://notaai.pages.dev/";
+export const APP_LINK = import.meta.env.VITE_APP_LINK || "https://anotaaiapp.pages.dev/";
 export const CODE_ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 export function newCode(){ const a = new Uint32Array(12); crypto.getRandomValues(a); let c = ""; for (const n of a) c += CODE_ABC[n % CODE_ABC.length]; return c; }
 export function cleanCode(v){ v = String(v||""); const m = /#e-([A-Za-z0-9-]+)/.exec(v); if (m) v = m[1]; return v.toUpperCase().replace(/[^A-Z0-9]/g, ""); }

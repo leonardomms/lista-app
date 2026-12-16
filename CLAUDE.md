@@ -7,8 +7,8 @@ App de lista de compras colaborativa em tempo real, migrado de um artefato do Cl
 - Push na `main` publica só o PWA (`.github/workflows/web.yml` → Cloudflare Pages). APK + OTA (`android.yml`, OtaKit) pausados desde 16/12/2026 por decisão do usuário: só rodam à mão. Trabalhar e conferir só o PWA. Não há ambiente de teste: o push vai direto para os usuários.
 - Repositório `leonardomms/lista-app`. O push precisa dessa conta: se o `gh` estiver em outra (erro 403), `gh auth switch -u leonardomms` e voltar depois.
 - Segredos ficam no GitHub Actions (Cloudflare, Supabase, OtaKit, keystore). O token do Cloudflare (`lista-app-deploy`) vence em 14/12/2027.
-- Endereço novo (publicado em 16/12/2026): o `web.yml` publica em `notaai` (https://notaai.pages.dev) e segue publicando em `lista-app`. A URL já está nas Redirect URLs do Supabase.
-- Login web: vai direto ao Google (`src/login.js`); cada endereço do site precisa estar em Google Cloud → Credenciais → cliente OAuth web → URIs de redirecionamento autorizados (`https://notaai.pages.dev/`, `https://lista-app.pages.dev/`).
+- Endereço novo (publicado em 16/12/2026): o `web.yml` publica em `anotaaiapp` (https://anotaaiapp.pages.dev) e segue publicando em `lista-app`. O link de convite (`APP_LINK`, `src/ambientes.js`) usa esse endereço. Falta incluir `https://anotaaiapp.pages.dev/` nos URIs de redirecionamento do Google Cloud. O projeto `notaai` ficou no Cloudflare sem receber mais deploys (pode ser apagado).
+- Login web: vai direto ao Google (`src/login.js`); cada endereço do site precisa estar em Google Cloud → Credenciais → cliente OAuth web → URIs de redirecionamento autorizados (`https://anotaaiapp.pages.dev/`, `https://lista-app.pages.dev/`).
 - PWA: código novo chega ao reabrir o app; ícone e nome podem demorar um dia ou mais.
 
 ## Referências
@@ -52,7 +52,7 @@ App de lista de compras colaborativa em tempo real, migrado de um artefato do Cl
 - **Rever depois (adiado pelo usuário):** conferir no SQL Editor do Supabase se `20261214120000_seguranca.sql` e `20261216120000_excluir_ambiente.sql` rodaram (consultar `pg_policies`).
 Handoff de 16/12/2026.
 - Testar o convite no celular (PWA) com uma segunda conta Google.
-- Testar o login com Google em https://notaai.pages.dev e conferir login, ícone e nome no celular.
+- Testar o login com Google em https://anotaaiapp.pages.dev e conferir login, ícone e nome no celular.
 - Nome na tela de consentimento do Google (Google Cloud, OAuth): só o usuário altera.
 - "Anota AI" já é empresa brasileira ligada ao iFood: checar a marca no INPI antes de divulgar ou publicar em loja.
 - Depois: decidir se o ícone do app segue o favicon (preto com cesta laranja) e quando redirecionar `lista-app.pages.dev` para o endereço novo.
