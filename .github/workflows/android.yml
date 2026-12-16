@@ -1,11 +1,9 @@
-# Gera o APK a cada push na main (ou manualmente).
+# APK pausado (16/12/2026): só roda manualmente. Para voltar, devolver o gatilho push na main.
 # Com os segredos KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS e KEY_PASSWORD: APK de release assinado.
 # Sem eles: APK de debug, para o build funcionar mesmo assim.
 name: Android APK
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

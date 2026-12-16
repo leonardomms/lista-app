@@ -11,28 +11,34 @@ import { openImportar } from "./nfce.js";
 import { openNotas, contarNotas } from "./notas.js";
 import { valoresOn, setValoresOn } from "./precos.js";
 import { versaoTexto, carregarVersao, otaLinha } from "./versao.js";
-import { ICON_COPY, ICON_PEOPLE, ICON_TEAM, ICON_WA, ICON_MAIL, ICON_CHAT, ICON_INBOX, ICON_BACK, ICON_PENCIL_L, ICON_PLUS_L, ICON_KEY, ICON_EXIT, ICON_HOUSE, ICON_CHECK_L, ICON_RECEIPT } from "./icones.js";
+import { ICON_COPY, ICON_PEOPLE, ICON_TEAM, ICON_CHAT, ICON_INBOX, ICON_BACK, ICON_PENCIL_L, ICON_PLUS_L, ICON_KEY, ICON_EXIT, ICON_HOUSE, ICON_CHECK_L, ICON_RECEIPT } from "./icones.js";
 import { vazio } from "./ilustracoes.js";
+
+/* destino do convite a partir do que a pessoa digitou: e-mail ou WhatsApp (sem DDI, assume Brasil); "" = não reconhecido */
+function destinoConvite(v){
+  v = String(v||"").trim();
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return {email: v};
+  if (!/^\+?[\d\s().-]+$/.test(v)) return "";
+  let n = v.replace(/\D/g, "");
+  if (!v.startsWith("+") && (n.length === 10 || n.length === 11)) n = "55" + n;
+  return n.length >= 12 && n.length <= 15 ? {fone: n} : "";
+}
 
 export function openHelp(){
   if (!S.env) return;
-  const name = envName(S.env);
+  const list = S.view === "list" ? S.lists.get(S.listId) : null;
+  const name = (list && list.title) || envName(S.env);
   const code = S.mode === "remote" ? S.inviteToken : S.env;
   if (!code) { toast("Ainda carregando o convite. Tente de novo em instantes."); return; }
-  const link = APP_LINK ? APP_LINK + "#e-" + code : code;
-  const msg = APP_LINK ? `Oi! Vamos fazer as compras juntos na lista “${name}”. Toque no link para entrar: ${link}`
-    : `Oi! Vamos fazer as compras juntos na lista “${name}”. No app, abra o perfil, toque em Entrar com link de convite e cole este código: ${link}`;
-  const wa = "https://wa.me/?text=" + encodeURIComponent(msg);
-  const mail = "mailto:?subject=" + encodeURIComponent(`Convite: lista de compras “${name}”`) + "&body=" + encodeURIComponent(msg);
-  openSheet(`<div class="help"><h4>Convidar para “${esc(name)}”</h4>
-    <p class="sub">Quem abrir o link entra direto neste ambiente e pode ver e editar as listas dele.</p>
-    <div class="codefield"><input id="inviteLink" readonly value="${esc(link)}" aria-label="Link do convite"><button data-act="copy" aria-label="Copiar convite">${ICON_COPY}</button></div>
-    <div class="share-row">
-      <a class="share-btn" href="${esc(wa)}" target="_blank" rel="noopener">${ICON_WA}WhatsApp</a>
-      <a class="share-btn" href="${esc(mail)}" target="_blank" rel="noopener">${ICON_MAIL}E-mail</a>
-    </div>
-    <button class="btn primary lg" data-act="copy">Copiar convite</button>
-    <p class="hint">Se o e-mail não abrir, use Copiar convite e cole onde quiser.</p>
+  const link = APP_LINK + "#e-" + code + (list ? "&l=" + S.listId : "");
+  const msg = `Oi! Vamos fazer as compras juntos na lista “${name}”. Toque no link e entre com o Google: ${link}`;
+  openSheet(`<div class="help"><h4>Convidar para “${esc(envName(S.env))}”</h4>
+    <p class="sub">Quem abrir o link entra com o Google e pode ver e editar as listas deste ambiente.</p>
+    <form id="inviteForm" novalidate>
+      <div class="codefield"><input id="inviteTo" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="WhatsApp ou e-mail" aria-label="WhatsApp ou e-mail do convidado"></div>
+      <button class="btn primary lg" type="submit">Enviar convite</button>
+    </form>
+    <div class="codefield link"><input id="inviteLink" readonly value="${esc(link)}" aria-label="Link do convite"><button data-act="copy" aria-label="Copiar convite">${ICON_COPY}</button></div>
     ${S.mode === "remote" ? "" : '<p class="hint"><b>É a primeira vez da pessoa no app?</b> Antes, dê acesso a ela no botão Compartilhar do Claude: convite pelo e-mail com permissão de Editor. Sem isso, o link não abre para ela.</p>'}
     </div>`, body => {
     body.onclick = e => {
@@ -42,12 +48,21 @@ export function openHelp(){
         try { navigator.clipboard.writeText(msg).then(() => toast("Convite copiado"), fallback); } catch(err){ fallback(); }
       }
     };
+    $("inviteForm").onsubmit = e => {
+      e.preventDefault();
+      const to = destinoConvite($("inviteTo").value);
+      if (!to) { toast("Digite o WhatsApp com DDD ou um e-mail."); $("inviteTo").focus(); return; }
+      if (to.email) { location.href = "mailto:" + encodeURIComponent(to.email).replace("%40", "@") + "?subject=" + encodeURIComponent(`Convite: lista de compras “${name}”`) + "&body=" + encodeURIComponent(msg); return; }
+      const a = document.createElement("a");
+      a.href = "https://wa.me/" + to.fone + "?text=" + encodeURIComponent(msg); a.target = "_blank"; a.rel = "noopener";
+      document.body.appendChild(a); a.click(); a.remove();
+    };
   });
 }
 
 /* ---------------- ambientes ---------------- */
-/* link base dos convites (Passo 5); vazio = o convite é só o código */
-export const APP_LINK = import.meta.env.VITE_APP_LINK || "";
+/* link base dos convites: o site publicado */
+export const APP_LINK = import.meta.env.VITE_APP_LINK || "https://notaai.pages.dev/";
 export const CODE_ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 export function newCode(){ const a = new Uint32Array(12); crypto.getRandomValues(a); let c = ""; for (const n of a) c += CODE_ABC[n % CODE_ABC.length]; return c; }
 export function cleanCode(v){ v = String(v||""); const m = /#e-([A-Za-z0-9-]+)/.exec(v); if (m) v = m[1]; return v.toUpperCase().replace(/[^A-Z0-9]/g, ""); }
@@ -93,8 +108,17 @@ export async function createEnv(name){
   P.envs = P.envs.concat({id, name}); saveProfile();
   return id;
 }
+/* "&l=<id>" no convite = abrir direto nessa lista (switchEnv limpa o hash, por isso é lido antes) */
 export async function joinEnv(code){
-  if (S.mode === "remote") return joinRemote(code);
+  const lista = (/&l=([\w-]+)/.exec(String(code||"")) || [])[1];
+  const ok = await (S.mode === "remote" ? joinRemote(code) : joinLocal(code));
+  if (ok && lista) {
+    if (S.lists.has(lista)) openList(lista);
+    else try { history.replaceState(null, "", "#l-" + lista); } catch(e){}   // abre quando as listas chegarem (routeFromHash)
+  }
+  return ok;
+}
+function joinLocal(code){
   const id = cleanCode(code);
   if (id.length < 8) { toast("Link de convite inválido. Confira e tente de novo."); return false; }
   if (P.envs.some(e => e.id === id)) { switchEnv(id); toast(`Agora em “${envName(id)}”`); return true; }
@@ -432,8 +456,8 @@ export async function startLocal(){
   S.mode = "local";
   await loadProfile();
   if (!P.envs.length) { P.envs = [{id: newCode(), name: "Minha casa"}]; saveProfile(); }
-  const inv = /^#e-([A-Za-z0-9]+)$/.exec(location.hash || "");
-  if (inv) await joinEnv(inv[1]);
+  const inv = /^#e-[A-Za-z0-9]+(&l=[\w-]+)?$/.exec(location.hash || "");
+  if (inv) await joinEnv(inv[0]);
   if (!S.env) switchEnv(P.current && P.envs.some(e => e.id === P.current) ? P.current : P.envs[0].id);
   S.bootDone = true; routeFromHash(); render();
 }
@@ -467,8 +491,8 @@ export async function startRemote(){
     if (isNetErr(e)) { redeCaiu(); S.booting = false; return; }
     toast("Não consegui carregar seus ambientes. Confira a conexão.");
   }
-  const inv = /^#e-([A-Za-z0-9]+)$/.exec(location.hash || "");
-  if (inv) await joinEnv(inv[1]);
+  const inv = /^#e-[A-Za-z0-9]+(&l=[\w-]+)?$/.exec(location.hash || "");
+  if (inv) await joinEnv(inv[0]);
   if (!P.envs.length && !inv) { const id = await createEnv("Minha casa"); if (id) await loadEnvs().catch(()=>{}); }
   if (!S.env && P.envs.length) switchEnv(P.current && P.envs.some(e => e.id === P.current) ? P.current : P.envs[0].id);
   S.bootDone = true; S.booting = false; render();

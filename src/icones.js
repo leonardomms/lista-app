@@ -18,8 +18,6 @@ export const ICON_SPARK = sv('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5
 export const ICON_BASKET = '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18l-1.6 8.4a2 2 0 0 1-2 1.6H6.6a2 2 0 0 1-2-1.6z"/><path d="M8 10l3-6M16 10l-3-6M9 14v2.5M12 14v2.5M15 14v2.5"/></svg>';
 
 export const ICON_TEAM = sv('<circle cx="9" cy="8" r="3"/><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><path d="M16 5.5a3 3 0 0 1 0 5.6M18 14.6c1.4.6 2.3 2 2.5 4.4"/>');
-export const ICON_WA = sv('<path d="M4 20l1.4-4A8 8 0 1 1 8.3 19z"/><path d="M9.2 8.8c.2 2.8 2.6 5.3 5.6 5.7l1-1.3-1.9-.9-.8.7c-1-.4-1.9-1.3-2.3-2.3l.7-.8-.8-1.9z"/>');
-export const ICON_MAIL = sv('<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M4 7l8 6 8-6"/>');
 
 export const ICON_CHAT = sv('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>');
 export const ICON_INBOX = sv('<path d="M3 13l2.5-8h13L21 13v6H3z"/><path d="M3 13h5l1.5 2.5h5L16 13h5"/>');

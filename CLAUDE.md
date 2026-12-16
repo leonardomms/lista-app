@@ -4,10 +4,10 @@ App de lista de compras colaborativa em tempo real, migrado de um artefato do Cl
 
 ## Publicação
 - Antes de publicar, `.github/workflows/checks.yml` roda os testes, `npm audit` (só dependências do app, a partir de `high`) e `gitleaks` no histórico; se falhar, site e APK não saem.
-- Push na `main` publica tudo: site (`.github/workflows/web.yml` → Cloudflare Pages, projeto `lista-app`) e APK + OTA (`android.yml`, OtaKit). Não há ambiente de teste: o push vai direto para os usuários.
+- Push na `main` publica só o PWA (`.github/workflows/web.yml` → Cloudflare Pages). APK + OTA (`android.yml`, OtaKit) pausados desde 16/12/2026 por decisão do usuário: só rodam à mão. Trabalhar e conferir só o PWA. Não há ambiente de teste: o push vai direto para os usuários.
 - Repositório `leonardomms/lista-app`. O push precisa dessa conta: se o `gh` estiver em outra (erro 403), `gh auth switch -u leonardomms` e voltar depois.
 - Segredos ficam no GitHub Actions (Cloudflare, Supabase, OtaKit, keystore). O token do Cloudflare (`lista-app-deploy`) vence em 14/12/2027.
-- Endereço novo (ainda não publicado): o `web.yml` publica em `notaai` (https://notaai.pages.dev) e segue publicando em `lista-app`. Antes do push, incluir `https://notaai.pages.dev/**` nas Redirect URLs do Supabase. Se o nome estiver ocupado, o Cloudflare cria o endereço com um sufixo: conferir no log do deploy.
+- Endereço novo (publicado em 16/12/2026): o `web.yml` publica em `notaai` (https://notaai.pages.dev) e segue publicando em `lista-app`. A URL já está nas Redirect URLs do Supabase.
 - Login web: a URL do site precisa estar em Supabase → Authentication → URL Configuration → Redirect URLs.
 - PWA: código novo chega ao reabrir o app; ícone e nome podem demorar um dia ou mais.
 
@@ -49,11 +49,17 @@ App de lista de compras colaborativa em tempo real, migrado de um artefato do Cl
 - Cada etapa é feita em conversa própria; o `CLAUDE.md` e o `PREVISAO.md` são a memória entre elas.
 
 ## Próximos passos
-- Melhorar o compartilhamento: a pessoa informa o WhatsApp ou o e-mail do convidado, que recebe o link por esse canal, clica, entra com o Google e já cai no lugar certo.
+Handoff de 16/12/2026.
+- Testar o convite no celular (PWA) com uma segunda conta Google.
+- Testar o login com Google em https://notaai.pages.dev e conferir login, ícone e nome no celular.
+- Nome na tela de consentimento do Google (Google Cloud, OAuth): só o usuário altera.
+- "Anota AI" já é empresa brasileira ligada ao iFood: checar a marca no INPI antes de divulgar ou publicar em loja.
+- Depois: decidir se o ícone do app segue o favicon (preto com cesta laranja) e quando redirecionar `lista-app.pages.dev` para o endereço novo.
 
 ## Progresso
-- Nome do app agora é "Anota aí" (não publicado): título da aba, manifesto do PWA, `strings.xml`, `appName` e o texto de permissão do microfone. O pacote `br.com.listadafeira`, o keystore, o repositório e o endereço `lista-app.pages.dev` não mudaram. Falta: conferir no aparelho, o nome na tela de consentimento do Google e a checagem da marca no INPI.
-- Login novo (não publicado): fundo preto, cesta cheia em traço laranja que se desenha ao abrir (`ILU_LOGIN` em `src/icones.js`; original gerada no Figma, arquivo "Ilustrações de login", nó 1:58), sem nome e sem título, botão branco "Continuar com Google" (favicon em `public/favicon.svg`: fundo preto, cesta laranja, cantos arredondados; o ícone do app não mudou) (`showLogin` em `src/login.js`, `.login` em `src/styles.css`). Falta: conferir no aparelho. Estudos em `brand/login-*.html`.
+- Convite (publicado em 16/12/2026): a folha "Convidar" pede o WhatsApp ou e-mail do convidado e abre a mensagem pronta nesse canal (`openHelp`/`destinoConvite`, `src/ambientes.js`; sem DDI assume Brasil). O link usa `APP_LINK` (padrão `https://notaai.pages.dev/`; antes estava vazio e ia só o código). Convite aberto de dentro de uma lista leva `&l=<id>` e o convidado cai nela. Testado em modo local; falta testar com login Google e outra conta.
+- Nome do app agora é "Anota aí" (publicado em 16/12/2026): título da aba, manifesto do PWA, `strings.xml`, `appName` e o texto de permissão do microfone. O pacote `br.com.listadafeira`, o keystore, o repositório e o endereço `lista-app.pages.dev` não mudaram. Falta: conferir no aparelho, o nome na tela de consentimento do Google e a checagem da marca no INPI.
+- Login novo (publicado em 16/12/2026): fundo preto, cesta cheia em traço laranja que se desenha ao abrir (`ILU_LOGIN` em `src/icones.js`; original gerada no Figma, arquivo "Ilustrações de login", nó 1:58), sem nome e sem título, botão branco "Continuar com Google" (favicon em `public/favicon.svg`: fundo preto, cesta laranja, cantos arredondados; o ícone do app não mudou) (`showLogin` em `src/login.js`, `.login` em `src/styles.css`). Falta: conferir no aparelho. Estudos em `brand/login-*.html`.
 - Ilustrações (publicado): Doodle Icons de Khushmeen (CC0) só nas telas vazias e de carregamento (`src/ilustracoes.js`, classes `.ilu` em `src/styles.css`); substituem a cesta antiga e os esqueletos. Toda tela em branco usa `vazio()`: desenho cinza (`--muted`), título e uma linha que orienta. Ícones da interface e do app não mudaram (a troca foi testada e recusada). Estudos em `brand/` (só local, fora do git; textos não aprovados). Falta: conferir no aparelho.
 - Revisão de segurança antes dos testes com amigos (publicada no código): cor de categoria validada (XSS, `src/categorias.js`), CSP e cabeçalhos em `public/_headers` (só web; inclui a URL do Supabase e a foto do Google em `*.googleusercontent.com`, e o Clarity vai precisar entrar nela), migration `20261214120000_seguranca.sql` (removido não volta; admin não troca dono nem token; **precisa rodar no Supabase** e nunca foi testada num banco). Falta: testar login, Realtime e Importar nota com a CSP, e o Clarity com consentimento.
 - Sugestões de compra ("você deve precisar de…") ocultas na tela por decisão do usuário (ainda não acertam bem): `MOSTRAR_SUGESTOES = false` em `src/sugestoes.js`. O cálculo e o histórico (`trips`) continuam no código; para retomar, mude para `true` (e revise o ritmo). "Enviar sugestão" não mudou.

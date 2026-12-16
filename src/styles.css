@@ -259,10 +259,8 @@ h1{font-family:var(--display);font-weight:700;font-size:32px;letter-spacing:-.03
 .codefield input{flex:1;min-width:0;background:none;border:0;outline:none;font-family:var(--mono);font-size:14px;color:var(--text-2);text-overflow:ellipsis}
 .codefield button{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--muted);flex:none}
 .codefield button:hover{background:var(--surface)}
-.share-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 16px}
-.share-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;height:72px;border-radius:20px;background:var(--field);color:var(--fg);text-decoration:none;font-size:13px;font-weight:600;border:1px solid var(--line)}
-.share-btn svg{color:var(--text-2)}
-.share-btn:hover{border-color:var(--line-strong)}
+.codefield.link{margin:16px 0 0}
+#inviteTo{font-family:inherit;font-size:16px;color:var(--fg)}
 .opt-card{display:flex;align-items:center;gap:14px;width:100%;min-height:72px;padding:0 18px;border-radius:20px;background:var(--field);border:1px solid var(--line);text-align:left;font-size:16px;font-weight:600}
 .opt-card+.opt-card{margin-top:10px}
 .opt-card svg{color:var(--muted);flex:none}
