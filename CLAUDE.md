@@ -49,6 +49,7 @@ App de lista de compras colaborativa em tempo real, migrado de um artefato do Cl
 - Cada etapa é feita em conversa própria; o `CLAUDE.md` e o `PREVISAO.md` são a memória entre elas.
 
 ## Próximos passos
+- **Próxima conversa: Clarity.** Instalar só depois do consentimento na primeira abertura, mascarando textos de itens, listas, ambientes e nomes (ver "Privacidade"); liberar o Clarity na CSP (`public/_headers`).
 - **Rever depois (adiado pelo usuário):** conferir no SQL Editor do Supabase se `20261214120000_seguranca.sql` e `20261216120000_excluir_ambiente.sql` rodaram (consultar `pg_policies`).
 Handoff de 16/12/2026.
 - Testar o convite no celular (PWA) com uma segunda conta Google.
