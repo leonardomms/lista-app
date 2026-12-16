@@ -10,7 +10,7 @@ function pwa() {
     enforce: "post",
     generateBundle(_, bundle) {
       /* .woff só existe para navegador antigo, que não tem service worker */
-      const arquivos = ["./", "manifest.webmanifest", "icon-192.png", "icon-512.png",
+      const arquivos = ["./", "manifest.webmanifest", "favicon.svg", "icon-192.png", "icon-512.png",
         ...Object.keys(bundle).filter(f => f !== "index.html" && !f.endsWith(".woff") && !f.endsWith(".map"))];
       const html = String(bundle["index.html"].source);
       const versao = createHash("sha256").update(arquivos.join() + html).digest("hex").slice(0, 10);

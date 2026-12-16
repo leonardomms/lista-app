@@ -63,7 +63,7 @@ async function permissao(){
 }
 async function ouvirNativo(){
   try {
-    if (!(await permissao())) { toast("Sem permissão do microfone. Libere em Configurações > Apps > Lista da Feira > Permissões."); return; }
+    if (!(await permissao())) { toast("Sem permissão do microfone. Libere em Configurações > Apps > Anota aí > Permissões."); return; }
     await SpeechRecognition.removeAllListeners();
     SpeechRecognition.addListener("partialResults", d => { if (ouvindo && d.matches && d.matches[0]) mostrar(d.matches[0]); });
     SpeechRecognition.addListener("listeningState", d => { if (d.status === "stopped") terminar(); });

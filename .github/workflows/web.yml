@@ -47,4 +47,8 @@ jobs:
           VITE_GOOGLE_WEB_CLIENT_ID: ${{ vars.VITE_GOOGLE_WEB_CLIENT_ID }}
       - name: Deploy
         if: steps.cf.outputs.ok == 'true'
-        run: npx --yes wrangler@4 pages deploy dist --project-name=lista-app --branch=main
+        # notaai é o endereço novo; lista-app segue no ar para quem já instalou o PWA antigo
+        run: |
+          npx --yes wrangler@4 pages project create notaai --production-branch=main || echo "projeto notaai já existe"
+          npx --yes wrangler@4 pages deploy dist --project-name=notaai --branch=main
+          npx --yes wrangler@4 pages deploy dist --project-name=lista-app --branch=main

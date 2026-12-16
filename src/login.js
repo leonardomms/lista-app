@@ -5,7 +5,7 @@ import { sb, diag } from "./data.js";
 import { $ } from "./estado.js";
 import { limpar } from "./cache.js";
 import { Capacitor } from "@capacitor/core";
-import { ICON_GOOGLE_LOGO } from "./icones.js";
+import { ILU_LOGIN, ICON_GOOGLE } from "./icones.js";
 
 const WEB_CLIENT_ID = (import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID || "").trim();
 const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
@@ -43,18 +43,20 @@ const msgErro = e => {
   return "Não deu para entrar com o Google. " + m.slice(0, 140);
 };
 
+const BOTAO = `<span class="g">${ICON_GOOGLE}</span><span class="rotulo">Continuar com Google</span>`;
+
 /* tela de login por cima de tudo; ao entrar, o onAuthStateChange do main.js recarrega o app */
 export function showLogin(){
   const el = document.createElement("div");
   el.className = "login";
-  el.innerHTML = `<div class="login-logo">${ICON_GOOGLE_LOGO}</div><h1>Lista da Feira</h1><p class="login-sub">Entre para criar e dividir suas listas de compras.</p>
+  el.innerHTML = `<div class="login-mid">${ILU_LOGIN}</div>
     <p class="login-err" id="loginErr" role="alert" hidden></p>
-    <div class="login-cta"><button class="btn primary lg" id="loginGoogle">Entrar com Google</button></div>`;
+    <button class="btn lg" id="loginGoogle">${BOTAO}</button>`;
   document.body.appendChild(el);
   const btn = $("loginGoogle"), err = $("loginErr");
   btn.onclick = async () => {
-    btn.disabled = true; err.hidden = true; btn.textContent = "Entrando…";
+    btn.disabled = true; err.hidden = true; btn.querySelector(".rotulo").textContent = "Entrando…";
     try { await loginComGoogle(); }
-    catch(e){ diag.err = String((e && e.message) || e); err.textContent = msgErro(e); err.hidden = false; btn.disabled = false; btn.textContent = "Entrar com Google"; }
+    catch(e){ diag.err = String((e && e.message) || e); err.textContent = msgErro(e); err.hidden = false; btn.disabled = false; btn.innerHTML = BOTAO; }
   };
 }
