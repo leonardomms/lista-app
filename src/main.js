@@ -22,6 +22,7 @@ import { limpar as limparCache, conferirUsuario } from "./cache.js";
 import { reconectar } from "./dados.js";
 import { iniciarPwa } from "./pwa.js";
 import { iniciarClarity } from "./clarity.js";
+import { afterBootFeedback } from "./sugestoes.js";
 
 /* OTA (OtaKit): confirma que este código abriu bem; sem isso o plugin volta para a versão anterior. Só no app nativo. */
 if (Capacitor.isNativePlatform()) { registrarEventosOta(); OtaKit.notifyAppReady().catch(() => {}); }
@@ -91,4 +92,5 @@ if (Capacitor.isNativePlatform()) {
     D.comPrazo(() => D.fetchProfiles([uid])).then(r => { const me = r[uid] || {}; aplicaEu(me); try { localStorage.setItem(euKey, JSON.stringify({...me, email: S.meEmail, photo: S.mePhoto})); } catch(e){} render(); }).catch(() => {});
   }
   await startRemote();
+  afterBootFeedback();
 })();
