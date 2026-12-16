@@ -293,11 +293,15 @@ a.row{color:inherit;text-decoration:none}
 /* avatar */
 .avatar-btn{position:relative;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;color:var(--accent-text);background:var(--surface-2);border:2px solid var(--accent);flex:none}
 .avatar-btn.has-dot::after{content:"";position:absolute;top:-3px;right:-3px;width:12px;height:12px;border-radius:50%;background:#4fc37a;border:2px solid var(--bg)}
-.prof-head{display:flex;align-items:center;gap:14px;margin-bottom:20px}
+.prof-head{position:relative;display:flex;align-items:center;gap:14px;margin-bottom:20px}
 .prof-head b{display:block;font-size:20px;font-weight:700;letter-spacing:-.01em}
 .av-lg{position:relative;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:20px;color:var(--accent-text);background:var(--surface-2);border:2px solid var(--accent);flex:none}
 .av-img{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover;background:var(--surface-2)}
 .prof-head > div{min-width:0}
+.prof-more{margin-left:auto;width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;color:var(--muted);font-size:22px}
+.prof-pop{position:absolute;right:0;top:48px;z-index:2;background:var(--field);border:1px solid var(--line);border-radius:14px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.prof-pop[hidden]{display:none}
+.prof-pop button{min-height:44px;padding:0 16px;color:var(--danger);font-size:15px;white-space:nowrap}
 .prof-head .prof-mail{display:block;color:var(--muted);font-family:var(--mono);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
 .env-dot{width:8px;height:8px;border-radius:50%;background:var(--faint);flex:none}
 .env-dot.on{background:var(--accent)}
@@ -348,11 +352,12 @@ a.row{color:inherit;text-decoration:none}
 .login-ilu{width:128px;height:128px;animation:login-surge .6s ease-out both}
 .login-nome{margin:0;color:#fff;font-size:32px;font-weight:700;letter-spacing:-.02em}
 @keyframes login-surge{from{opacity:0;transform:translateY(8px)}}
-.login .btn{flex:none;max-width:340px;height:60px;display:flex;align-items:center;padding:0 8px;background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.login .btn{flex:none;max-width:340px;height:60px;display:flex;align-items:center;padding:0 8px;background:#fff;color:var(--bg);border-color:#fff}
 .login .btn .g{width:44px;height:44px;border-radius:50%;background:#fff;display:grid;place-items:center}
 .login .btn .rotulo{flex:1;padding-right:44px}
 .login .btn:focus-visible{outline-color:var(--accent)}
 .login .btn:disabled{opacity:.7}
+.login-priv{margin-top:16px;padding:8px;background:none;border:0;color:var(--muted);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
 .login-err{max-width:340px;margin:0 auto 16px;color:var(--danger);font-size:14px;font-weight:600}
 @media (min-width:640px){.login{justify-content:center}.login-mid{flex:none;align-self:center;width:340px;padding:0 0 56px}}
 
@@ -375,6 +380,9 @@ a.row{color:inherit;text-decoration:none}
 .cm-head .btn{flex:none}
 .cm-head .btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent-text)}
 .sheet.tall .sh-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;margin:0 -4px;padding:0 4px}
+.sh-foot{margin-top:16px}
+.sheet.tall .sh-foot{flex:none;padding-bottom:calc(var(--safe-bottom) + 16px)}
+.sheet.tall #sheetBody>.catsearch{flex:none}
 .catrows{display:flex;flex-direction:column;margin-bottom:8px}
 .catrow{display:flex;align-items:center;gap:6px;min-height:48px;border-bottom:1px solid var(--line)}
 .catrow .swbtn{width:44px;height:48px;display:grid;place-items:center;flex:none}
@@ -542,8 +550,9 @@ a.row{color:inherit;text-decoration:none}
 .onb input{height:52px;border-radius:999px;border:1px solid var(--line);background:var(--field);padding:0 20px;outline:none;text-align:center;font-size:16px}
 .onb input:focus{border-color:var(--accent)}
 
-/* aviso de dados de uso (primeira abertura): acima do login e das folhas */
+/* aviso de dados de uso, na tela inicial */
 .consent{position:fixed;left:12px;right:12px;bottom:calc(var(--safe-bottom) + 12px);z-index:60;max-width:576px;margin:0 auto;padding:16px;border-radius:20px;background:var(--surface);border:1px solid var(--line);font-size:14px}
+body:has(.consent) .fab{bottom:calc(var(--safe-bottom) + var(--consent-h, 160px) + 24px)}
 .consent p{margin:0 0 12px}
 .consent a{color:var(--muted)}
 .consent div{display:flex;gap:8px}

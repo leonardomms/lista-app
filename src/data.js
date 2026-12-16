@@ -148,6 +148,12 @@ export async function deleteEnv(env, uid){
   const apagados = await ok(sb.from("envs").delete().eq("id", env).select("id"));
   return apagados.length > 0;
 }
+/* apaga a conta: primeiro os prints das sugestões (Storage), depois o resto no banco (delete_account) */
+export async function deleteAccount(uid){
+  const prints = await ok(sb.storage.from("feedback").list(uid, {limit: 1000}));
+  if (prints.length) await ok(sb.storage.from("feedback").remove(prints.map(f => uid + "/" + f.name)));
+  await ok(sb.rpc("delete_account"));
+}
 export function setMember(env, uid, body){
   const q = sb.from("env_members");
   return ok(body ? q.update({role: body.role, removed: !!body.removed}).eq("env_id", env).eq("user_id", uid) : q.delete().eq("env_id", env).eq("user_id", uid));

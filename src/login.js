@@ -4,6 +4,7 @@ import { SocialLogin } from "@capgo/capacitor-social-login";
 import { sb, diag } from "./data.js";
 import { $ } from "./estado.js";
 import { limpar } from "./cache.js";
+import { openPrivacidade } from "./privacidade.js";
 import { Capacitor } from "@capacitor/core";
 import { ILU_LOGIN, ICON_GOOGLE } from "./icones.js";
 
@@ -78,7 +79,8 @@ export function showLogin(){
   el.className = "login";
   el.innerHTML = `<div class="login-mid">${ILU_LOGIN}<h1 class="login-nome">Anota aí</h1></div>
     <p class="login-err" id="loginErr" role="alert" hidden></p>
-    <button class="btn lg" id="loginGoogle">${BOTAO}</button>`;
+    <button class="btn lg" id="loginGoogle">${BOTAO}</button>
+    <button type="button" class="login-priv" id="loginPriv">Política de privacidade</button>`;
   document.body.appendChild(el);
   const btn = $("loginGoogle"), err = $("loginErr");
   const entrar = async acao => {
@@ -88,6 +90,7 @@ export function showLogin(){
   };
   const liberar = () => { btn.disabled = false; btn.innerHTML = BOTAO; };
   btn.onclick = () => entrar(loginComGoogle);
+  $("loginPriv").onclick = openPrivacidade;
   /* "voltar" na tela do Google devolve a página do cache do navegador como estava: solta o botão */
   window.addEventListener("pageshow", e => { if (e.persisted) liberar(); });
   const volta = Capacitor.isNativePlatform() ? null : retornoDoGoogle();

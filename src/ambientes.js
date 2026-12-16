@@ -14,7 +14,8 @@ import { valoresOn, setValoresOn } from "./precos.js";
 import { temClarity, consentiu, setConsent } from "./clarity.js";
 import { podeInstalar, instalar } from "./pwa.js";
 import { versaoTexto, carregarVersao, otaLinha } from "./versao.js";
-import { ICON_PEOPLE, ICON_TEAM, ICON_CHAT, ICON_INBOX, ICON_BACK, ICON_PENCIL_L, ICON_PLUS_L, ICON_EXIT, ICON_HOUSE, ICON_CHECK_L, ICON_RECEIPT, ICON_SHIELD, ICON_INSTALL } from "./icones.js";
+import { ICON_PEOPLE, ICON_TEAM, ICON_CHAT, ICON_INBOX, ICON_BACK, ICON_PENCIL_L, ICON_PLUS_L, ICON_EXIT, ICON_HOUSE, ICON_CHECK_L, ICON_RECEIPT, ICON_SHIELD, ICON_INSTALL, ICON_SEARCH } from "./icones.js";
+import { norm } from "./categorias.js";
 import { vazio } from "./ilustracoes.js";
 import { showOnboarding } from "./onboarding.js";
 
@@ -164,6 +165,37 @@ export async function deleteEnv(id){
   else if (P.envs.length) switchEnv(P.envs[0].id);
   else { semAmbiente(); showOnboarding(); }
   toast(`“${nm}” foi excluído`);
+}
+/* precisa de internet; não entra na fila. O Realtime é desligado antes, para os apagamentos não virarem "você foi removido" */
+async function excluirConta(){
+  if (S.mode !== "remote") { localStorage.clear(); location.reload(); return true; }   // só no desenvolvimento, sem login
+  const env = S.env;
+  unsubs.forEach(u => { try { u(); } catch(e){} }); unsubs = []; closeRoom();
+  try { await D.comPrazo(() => D.deleteAccount(S.myId)); }
+  catch(e){
+    if (isNetErr(e)) { redeCaiu(); toast("Sem internet. Para excluir a conta, conecte-se."); }
+    else toast("Não consegui excluir a conta. Tente de novo.");
+    switchEnv(env);
+    return false;
+  }
+  /* nada da conta fica no aparelho; o signOut leva ao login (main.js) */
+  try { for (const k of Object.keys(localStorage)) if (k.includes(S.myId)) localStorage.removeItem(k); } catch(e){}
+  C.limpar();
+  await D.sb.auth.signOut({scope: "local"});
+  return true;
+}
+function confirmarExclusao(){
+  openSheet(`<h4 class="mem-title">Excluir sua conta?</h4>
+    <p class="sub">Seu cadastro, suas sugestões e os ambientes em que só você está são apagados, com listas, histórico e preços. Ambientes com mais gente continuam com as outras pessoas. Não dá para desfazer.</p>
+    <div class="confirm"><button class="btn" data-act="cancel">Cancelar</button><button class="btn danger" data-act="ok">Excluir conta</button></div>`, body => {
+    body.onclick = async e => {
+      const b = e.target.closest("[data-act]"); if (!b) return;
+      if (b.dataset.act === "cancel") { openProfile(); return; }
+      b.disabled = true; b.textContent = "Excluindo…";
+      if (await excluirConta()) return;
+      b.disabled = false; b.textContent = "Excluir conta";
+    };
+  });
 }
 function semAmbiente(){
   unsubs.forEach(u => { try { u(); } catch(e){} }); unsubs = []; closeRoom(); S.env = null; P.current = null; saveProfile(); S.view = "home"; render();
@@ -375,15 +407,23 @@ const sozinho = () => S.mode !== "remote" || activeMembers().length <= 1;
 export function openAmbientes(){
   voltarPara = () => openAmbientes();
   const cur = S.env;
-  const rows = P.envs.map(e => {
+  /* o atual primeiro, o resto em ordem alfabética (P.envs não muda: lsKey usa o primeiro) */
+  const lista = [...P.envs].sort((a, b) => (b.id === cur) - (a.id === cur) || envName(a.id).localeCompare(envName(b.id), "pt-BR"));
+  const rows = lista.map(e => {
     const on = e.id === cur;
     return `<button class="envrow" data-env="${esc(e.id)}" aria-current="${on}"><span class="eh">${ICON_HOUSE}</span><span class="et"><b data-clarity-mask="true">${esc(envName(e.id))}</b>${on ? `<small>${memTexto()}</small>` : ""}</span>${on ? `<span class="ck" style="color:var(--accent)">${ICON_CHECK_L}</span>` : ""}</button>`;
   }).join("");
   const row = (act, ic, label) => `<button class="row" data-act="${act}">${ic}<span class="rl">${label}</span></button>`;
-  openSheet(`${sheetHead("Ambientes")}${rows || '<p class="sub">Você ainda não está em nenhum ambiente.</p>'}
-    <p class="sect">Ações</p>
-    <div class="grp">${S.readonly || !cur ? "" : row("invite", ICON_PEOPLE, `Convidar para “<span data-clarity-mask="true">${esc(envName(cur))}</span>”`)}${row("new", ICON_PLUS_L, "Novo ambiente")}${S.mode === "remote" && cur ? row("members", ICON_TEAM, "Membros e administração") : ""}</div>
-    ${cur && !S.readonly ? `<button class="row-solo red" data-act="leave">${sozinho() ? "Excluir" : "Sair de"} “<span data-clarity-mask="true">${esc(envName(cur))}</span>”</button>` : ""}<div id="leaveBox"></div>`, body => {
+  const busca = P.envs.length > 8 ? `<label class="catsearch">${ICON_SEARCH}<input id="envQ" type="search" placeholder="Buscar ambiente" autocomplete="off" aria-label="Buscar ambiente" data-clarity-mask="true"></label>` : "";
+  openSheet(`${sheetHead("Ambientes")}${busca}<div class="sh-scroll">${rows || '<p class="sub">Você ainda não está em nenhum ambiente.</p>'}<p class="sub" id="envNada" hidden>Nenhum ambiente com esse nome.</p></div>
+    <div class="sh-foot"><div class="grp">${S.readonly || !cur ? "" : row("invite", ICON_PEOPLE, `Convidar para “<span data-clarity-mask="true">${esc(envName(cur))}</span>”`)}${row("new", ICON_PLUS_L, "Novo ambiente")}${S.mode === "remote" && cur ? row("members", ICON_TEAM, "Membros e administração") : ""}</div>
+    ${cur && !S.readonly ? `<button class="row-solo red" data-act="leave"><span>${sozinho() ? "Excluir" : "Sair de"} “<span data-clarity-mask="true">${esc(envName(cur))}</span>”</span></button>` : ""}<div id="leaveBox"></div></div>`, body => {
+    const q = $("envQ");
+    if (q) q.oninput = () => {
+      const t = norm(q.value); let n = 0;
+      body.querySelectorAll("[data-env]").forEach(r => { const ok = !t || norm(envName(r.dataset.env)).includes(t); r.hidden = !ok; if (ok) n++; });
+      $("envNada").hidden = n > 0;
+    };
     body.onclick = e => {
       const r = e.target.closest("[data-env]");
       if (r) { if (r.dataset.env !== S.env) { switchEnv(r.dataset.env); toast(`Agora em “${envName(r.dataset.env)}”`); } closeSheet(); return; }
@@ -401,7 +441,7 @@ export function openAmbientes(){
       else if (a === "cancel") $("leaveBox").innerHTML = "";
       else if (a === "leave-yes") { const nm = envName(S.env); leaveEnv(S.env); closeSheet(); toast(`Você saiu de “${nm}”`); }
     };
-  });
+  }, {tall: P.envs.length > 5});
 }
 
 export function openProfile(view){
@@ -430,7 +470,7 @@ export function openProfile(view){
   const nNotas = S.mode === "remote" && cur ? contarNotas() : 0;
   const notasRows = (!S.readonly ? row("nfce", ICON_RECEIPT, "Importar nota") : "") + row("notas", ICON_RECEIPT, "Histórico de notas", `<span class="rr">${nNotas}</span>`);
   const fbRows = (canFeedback() ? row("feedback", ICON_CHAT, "Enviar sugestão") : "") + (S.isOwner && S.mode === "remote" ? row("inbox", ICON_INBOX, "Sugestões recebidas", S.fbUnread ? `<span class="chip">${S.fbUnread} nova${S.fbUnread > 1 ? "s" : ""}</span>` : "") : "");
-  openSheet(`<div class="prof-head" data-clarity-mask="true"><span class="av-lg">${esc(ini)}${foto ? `<img class="av-img" src="${esc(foto)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</span><div><b>${esc(S.meName || (S.mode === "local" ? "Modo local" : "Você"))}</b>${S.meEmail ? `<small class="prof-mail">${esc(S.meEmail)}</small>` : ""}</div></div>
+  openSheet(`<div class="prof-head" data-clarity-mask="true"><span class="av-lg">${esc(ini)}${foto ? `<img class="av-img" src="${esc(foto)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</span><div><b>${esc(S.meName || (S.mode === "local" ? "Modo local" : "Você"))}</b>${S.meEmail ? `<small class="prof-mail">${esc(S.meEmail)}</small>` : ""}</div>${S.mode === "remote" || import.meta.env.DEV ? `<button class="prof-more" data-act="mais" aria-label="Mais opções" aria-expanded="false">⋮</button><div class="prof-pop" id="profMais" hidden><button data-act="excluir-conta">Excluir conta</button></div>` : ""}</div>
     <p class="sect" style="margin-top:6px">Ambiente</p>
     <div class="grp">${S.readonly || !cur ? "" : row("invite", ICON_PEOPLE, `Convidar para “<span data-clarity-mask="true">${esc(envName(cur))}</span>”`)}${row("new", ICON_PLUS_L, "Novo ambiente")}</div>
     ${S.mode === "remote" && cur ? `<div id="notasSec"${valoresOn() ? "" : " hidden"}><p class="sect">Notas</p><div class="grp">${notasRows}</div></div>` : ""}
@@ -459,6 +499,8 @@ export function openProfile(view){
       else if (a === "valores") { setValoresOn(!valoresOn()); b.setAttribute("aria-checked", String(valoresOn())); const n = $("notasSec"); if (n) n.hidden = !valoresOn(); render(); }
       else if (a === "uso") { const ok = !consentiu(); setConsent(ok); b.setAttribute("aria-checked", String(ok)); }
       else if (a === "logout") { closeSheet(); sair(); }
+      else if (a === "mais") { const m = $("profMais"); m.hidden = !m.hidden; b.setAttribute("aria-expanded", String(!m.hidden)); }
+      else if (a === "excluir-conta") confirmarExclusao();
     };
   });
 }

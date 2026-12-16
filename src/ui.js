@@ -5,6 +5,7 @@ import { S, shopping, myCreated, pendingBlank, expanded, hold, holdTimers, draft
 import { itemsOf, newId, write } from "./dados.js";
 import { openHelp, envName, openProfile, openAmbientes } from "./ambientes.js";
 import { showOnboarding } from "./onboarding.js";
+import { avisoClarity } from "./clarity.js";
 import { valoresOn, itemValor, catValor, listaValor, priceSheetHTML, priceSaveHTML, bindPriceSheet, qtyOf } from "./precos.js";
 import { sgHidden, currentSuggestions, logTrip, suggestHTML } from "./sugestoes.js";
 import { ICON_GRIP, ICON_CHECK, ICON_TRASH, ICON_UNDO, ICON_BROOM, ICON_COPY, ICON_CHECKBIG, ICON_PEOPLE, ICON_TAG, ICON_PLUS, ICON_CHEV, ICON_SPARK, ICON_RECEIPT, ICON_SORT, ICON_BACK } from "./icones.js";
@@ -27,6 +28,7 @@ export function render(){
   $("envChipName").textContent = envName(S.env) || "Ambiente";
   $("homeView").hidden = S.view !== "home";
   $("listView").hidden = S.view !== "list";
+  avisoClarity(S.view === "home" && !!S.env && !S.booting && !document.querySelector(".onb, .login"));
   $("listView").classList.toggle("reorder", !!S.reorder);
   $("fab").hidden = S.view !== "home" || S.readonly || S.mode === "loading";
   $("addbar").hidden = S.view !== "list" || S.readonly || !!S.reorder;

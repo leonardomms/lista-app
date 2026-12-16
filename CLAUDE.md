@@ -41,7 +41,7 @@ App de lista de compras colaborativa em tempo real, migrado de um artefato do Cl
 - Sugestões: "Enviar sugestão" no menu do avatar; convite discreto na tela "Compra finalizada" a partir da 3ª compra (com × para dispensar); caixa de entrada só para o admin do app; aviso único "Você sugeriu, nós fizemos" para quem sugeriu.
 
 ## Privacidade
-- Analytics e Clarity só depois do consentimento na primeira abertura.
+- Analytics e Clarity só depois do consentimento, pedido na tela inicial (logado, depois do onboarding).
 - Nunca envie o texto de itens, listas, ambientes ou nomes em eventos. Na gravação do Clarity aparecem textos do app, itens e nomes de listas (decisão do usuário, 16/12/2026); nome de pessoa, e-mail, foto, nome de ambiente, nota fiscal e sugestões levam `data-clarity-mask` (ou `openSheet(..., {mask:true})`). Mudou o que se grava: atualizar `public/privacidade.html` e a chave do aviso (`src/clarity.js`).
 
 ## Como registrar etapas
@@ -50,7 +50,6 @@ App de lista de compras colaborativa em tempo real, migrado de um artefato do Cl
 
 ## Próximos passos
 - **Clarity:** conferir numa gravação (painel, projeto `zu36qbm1pk`) que itens, listas, nomes e campos de texto saem mascarados.
-- **Rever depois (adiado pelo usuário):** conferir no SQL Editor do Supabase se `20261214120000_seguranca.sql` e `20261216120000_excluir_ambiente.sql` rodaram (consultar `pg_policies`).
 Handoff de 16/12/2026.
 - Testar o convite no celular (PWA) com uma segunda conta Google.
 - Testar o login com Google em https://anotaaiapp.pages.dev e conferir login, ícone e nome no celular.
@@ -59,6 +58,9 @@ Handoff de 16/12/2026.
 - Depois: decidir se o ícone do app segue o favicon (preto com cesta laranja) e quando redirecionar `lista-app.pages.dev` para o endereço novo.
 
 ## Progresso
+- Excluir conta (publicado em 16/12/2026): menu do avatar → ⋮ ao lado do nome → "Excluir conta" (escondido de propósito), com confirmação (`excluirConta`, `src/ambientes.js`; `deleteAccount`, `src/data.js`). Migration `20261216140000_excluir_conta.sql` já rodou (assim como `20261214120000_seguranca.sql` e `20261216120000_excluir_ambiente.sql`; ignore os "precisa rodar" delas abaixo). Aviso do Clarity agora fala em "coletar dados" (botão "Permitir"). Falta: testar com uma conta descartável.
+- Aviso do Clarity dentro do app (publicado em 16/12/2026): sai do login e aparece na tela inicial de quem está logado e ainda não respondeu (`avisoClarity`, `src/clarity.js`, chamado no `render`); o botão + sobe enquanto ele está aberto. Login ganhou o link "Política de privacidade" e botão do Google branco (`#fff`), sem o círculo aparente. Conferido no `vite` sem login. Falta: conferir logado.
+- Muitos ambientes (publicado em 16/12/2026): folha Ambientes com o atual no topo e o resto em ordem alfabética, busca com mais de 8, lista rolando e ações fixas no rodapé com mais de 5 (`openAmbientes`, `src/ambientes.js`; `.sh-foot`); espaços no botão "Excluir/Sair de" corrigidos. Conferido no `vite` local com 12. Falta: testar no celular.
 - Notas atrás do toggle (publicado em 16/12/2026): "Valores na lista" vem desligado (`valoresOn`, `src/precos.js`) e também mostra/oculta a seção Notas do menu do avatar e "Importar nota" no ⋮ da lista; o subtexto avisa que nota é só do RS. Conferido no `vite` sem login. Falta: conferir logado e no celular.
 - Nova hierarquia da home (publicado em 16/12/2026): só o card é caixa. Ambiente vira texto, busca (abre ao tocar, `S.searchOpen`) e Categorias viram ícones no topo, abas com sublinhado, card compacto com anel de progresso, "x de y itens" e valor (`index.html`, `cardHTML` em `src/ui.js`, `src/styles.css`). Conferido no `vite` com dados falsos. Falta: testar logado e no celular.
 - Instalar o PWA (16/12/2026, publicado): faixa "Instalar app" com × no topo da tela inicial, de borda a borda (`#instalar`, `src/pwa.js`; o × vale para o aparelho) e a mesma opção no menu do avatar. Só aparece quando o navegador oferece instalação (`beforeinstallprompt`: Chrome/Edge; não no Firefox nem no iOS). Conferido no `vite` com evento simulado. Falta: testar no celular.

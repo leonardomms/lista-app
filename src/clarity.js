@@ -1,4 +1,4 @@
-/* Microsoft Clarity: só na web, só com o ID do projeto no build e só depois do "Ok" na primeira abertura.
+/* Microsoft Clarity: só na web, só com o ID do projeto no build e só depois do "Permitir", pedido na tela inicial (logado e sem onboarding).
    A página aparece na gravação (data-clarity-unmask no body, index.html), inclusive itens e nomes de listas.
    Nome de pessoa, e-mail, foto, nome de ambiente, nota fiscal e sugestões levam data-clarity-mask (ou openSheet com {mask:true}).
    O Clarity envia aria-label sem mascarar: nome de pessoa nunca vai em aria-label; use title, que ele apaga. */
@@ -34,13 +34,20 @@ export function setConsent(ok){
 export function iniciarClarity(){
   if (!temClarity()) return;
   let v = null; try { v = localStorage.getItem(KEY); } catch(e){ return; }
-  if (v === "1") return carregar();
-  if (v === "0") return;
-  try { if (localStorage.getItem(KEY_V1) === "0") return; } catch(e){}
+  if (v === "1") carregar();
+}
+
+/* chamado a cada render: o aviso só aparece na tela inicial de quem ainda não respondeu */
+export function avisoClarity(naHome){
+  const atual = document.querySelector(".consent");
+  if (!naHome) { if (atual) atual.remove(); return; }
+  if (atual || !temClarity()) return;
+  try { if (localStorage.getItem(KEY) !== null || localStorage.getItem(KEY_V1) === "0") return; } catch(e){ return; }
   const el = document.createElement("div");
   el.className = "consent"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Dados de uso");
-  el.innerHTML = `<p>Para melhorar o app, gravamos como ele é usado, incluindo itens e nomes de listas. Nomes de pessoas, e-mail e foto ficam ocultos. <a href="./privacidade.html" target="_blank">Política de privacidade</a></p>
-    <div><button class="btn" data-ok="0">Não, obrigado</button><button class="btn primary" data-ok="1">Ok</button></div>`;
+  el.innerHTML = `<p><strong>Ajude a melhorar o Anota aí</strong><br>Podemos coletar dados sobre como você usa o app? Isso ajuda a gente a deixar tudo melhor. <a href="./privacidade.html" target="_blank">Política de privacidade</a></p>
+    <div><button class="btn" data-ok="0">Não, obrigado</button><button class="btn primary" data-ok="1">Permitir</button></div>`;
   el.onclick = e => { if (e.target.closest("a")) { e.preventDefault(); openPrivacidade(); return; } const b = e.target.closest("[data-ok]"); if (!b) return; el.remove(); setConsent(b.dataset.ok === "1"); };
   document.body.appendChild(el);
+  document.body.style.setProperty("--consent-h", el.offsetHeight + "px");   // o botão + sobe (styles.css)
 }
