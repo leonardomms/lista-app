@@ -141,6 +141,13 @@ export async function listEnvs(uid){
 export async function createEnv(name){ return ok(sb.from("envs").insert({name}).select("id, name").single()); }
 export async function joinEnv(token){ return ok(sb.rpc("join_env", {token})); }
 export function leaveEnv(env, uid){ return ok(sb.from("env_members").delete().eq("env_id", env).eq("user_id", uid)); }
+/* apaga o ambiente e tudo dele. Confere no servidor que não há mais ninguém; false = o banco não deixou (não sou o criador) */
+export async function deleteEnv(env, uid){
+  const outros = await ok(sb.from("env_members").select("user_id").eq("env_id", env).eq("removed", false).neq("user_id", uid));
+  if (outros.length) throw new Error("tem_membros");
+  const apagados = await ok(sb.from("envs").delete().eq("id", env).select("id"));
+  return apagados.length > 0;
+}
 export function setMember(env, uid, body){
   const q = sb.from("env_members");
   return ok(body ? q.update({role: body.role, removed: !!body.removed}).eq("env_id", env).eq("user_id", uid) : q.delete().eq("env_id", env).eq("user_id", uid));

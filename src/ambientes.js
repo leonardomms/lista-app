@@ -11,53 +11,23 @@ import { openImportar } from "./nfce.js";
 import { openNotas, contarNotas } from "./notas.js";
 import { valoresOn, setValoresOn } from "./precos.js";
 import { versaoTexto, carregarVersao, otaLinha } from "./versao.js";
-import { ICON_COPY, ICON_PEOPLE, ICON_TEAM, ICON_CHAT, ICON_INBOX, ICON_BACK, ICON_PENCIL_L, ICON_PLUS_L, ICON_KEY, ICON_EXIT, ICON_HOUSE, ICON_CHECK_L, ICON_RECEIPT } from "./icones.js";
+import { ICON_PEOPLE, ICON_TEAM, ICON_CHAT, ICON_INBOX, ICON_BACK, ICON_PENCIL_L, ICON_PLUS_L, ICON_EXIT, ICON_HOUSE, ICON_CHECK_L, ICON_RECEIPT } from "./icones.js";
 import { vazio } from "./ilustracoes.js";
+import { showOnboarding } from "./onboarding.js";
 
-/* destino do convite a partir do que a pessoa digitou: e-mail ou WhatsApp (sem DDI, assume Brasil); "" = não reconhecido */
-function destinoConvite(v){
-  v = String(v||"").trim();
-  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return {email: v};
-  if (!/^\+?[\d\s().-]+$/.test(v)) return "";
-  let n = v.replace(/\D/g, "");
-  if (!v.startsWith("+") && (n.length === 10 || n.length === 11)) n = "55" + n;
-  return n.length >= 12 && n.length <= 15 ? {fone: n} : "";
-}
-
+/* convite: abre o WhatsApp já na escolha do contato, com a mensagem e o link de entrada prontos */
 export function openHelp(){
-  if (!S.env) return;
+  if (!S.env) return false;
   const list = S.view === "list" ? S.lists.get(S.listId) : null;
   const name = (list && list.title) || envName(S.env);
   const code = S.mode === "remote" ? S.inviteToken : S.env;
-  if (!code) { toast("Ainda carregando o convite. Tente de novo em instantes."); return; }
+  if (!code) { toast("Ainda carregando o convite. Tente de novo em instantes."); return false; }
   const link = APP_LINK + "#e-" + code + (list ? "&l=" + S.listId : "");
   const msg = `Oi! Vamos fazer as compras juntos na lista “${name}”. Toque no link e entre com o Google: ${link}`;
-  openSheet(`<div class="help"><h4>Convidar para “${esc(envName(S.env))}”</h4>
-    <p class="sub">Quem abrir o link entra com o Google e pode ver e editar as listas deste ambiente.</p>
-    <form id="inviteForm" novalidate>
-      <div class="codefield"><input id="inviteTo" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="WhatsApp ou e-mail" aria-label="WhatsApp ou e-mail do convidado"></div>
-      <button class="btn primary lg" type="submit">Enviar convite</button>
-    </form>
-    <div class="codefield link"><input id="inviteLink" readonly value="${esc(link)}" aria-label="Link do convite"><button data-act="copy" aria-label="Copiar convite">${ICON_COPY}</button></div>
-    ${S.mode === "remote" ? "" : '<p class="hint"><b>É a primeira vez da pessoa no app?</b> Antes, dê acesso a ela no botão Compartilhar do Claude: convite pelo e-mail com permissão de Editor. Sem isso, o link não abre para ela.</p>'}
-    </div>`, body => {
-    body.onclick = e => {
-      if (e.target.closest('[data-act="copy"]')) {
-        const inp = $("inviteLink");
-        const fallback = () => { inp.focus(); inp.select(); toast("Link selecionado. Copie e envie para a pessoa."); };
-        try { navigator.clipboard.writeText(msg).then(() => toast("Convite copiado"), fallback); } catch(err){ fallback(); }
-      }
-    };
-    $("inviteForm").onsubmit = e => {
-      e.preventDefault();
-      const to = destinoConvite($("inviteTo").value);
-      if (!to) { toast("Digite o WhatsApp com DDD ou um e-mail."); $("inviteTo").focus(); return; }
-      if (to.email) { location.href = "mailto:" + encodeURIComponent(to.email).replace("%40", "@") + "?subject=" + encodeURIComponent(`Convite: lista de compras “${name}”`) + "&body=" + encodeURIComponent(msg); return; }
-      const a = document.createElement("a");
-      a.href = "https://wa.me/" + to.fone + "?text=" + encodeURIComponent(msg); a.target = "_blank"; a.rel = "noopener";
-      document.body.appendChild(a); a.click(); a.remove();
-    };
-  });
+  const a = document.createElement("a");
+  a.href = "https://wa.me/?text=" + encodeURIComponent(msg); a.target = "_blank"; a.rel = "noopener";
+  document.body.appendChild(a); a.click(); a.remove();
+  return true;
 }
 
 /* ---------------- ambientes ---------------- */
@@ -151,15 +121,46 @@ export function renameEnv(name){
   if (S.mode === "remote") writeEnvName(name);
   render();
 }
-/* saindo do último ambiente, a pessoa ganha um "Minha casa" novo (como no primeiro acesso) */
-export async function leaveEnv(id){
-  if (S.mode === "remote" && S.myId) enqueue("members/" + id, () => D.leaveEnv(id, S.myId)).catch(onWriteError);
+/* depois de sair ou excluir: vai para outro ambiente ou, se era o último, para o onboarding */
+function tirarDaLista(id){
   P.envs = P.envs.filter(e => e.id !== id);
   if (S.env !== id) { saveProfile(); return; }
   if (P.envs.length) { switchEnv(P.envs[0].id); return; }
-  semAmbiente();
-  const novo = await createEnv("Minha casa");   // sem rede falha: fica a tela "Entre num ambiente"
-  if (novo) switchEnv(novo);
+  semAmbiente(); showOnboarding();
+}
+export function leaveEnv(id){
+  if (S.mode === "remote" && S.myId) enqueue("members/" + id, () => D.leaveEnv(id, S.myId)).catch(onWriteError);
+  tirarDaLista(id);
+}
+/* só quem está sozinho no ambiente. Precisa de internet (não entra na fila: alguém pode ter entrado nesse meio-tempo) */
+let excluindo = null;
+export async function deleteEnv(id){
+  const nm = envName(id);
+  if (S.mode === "remote") {
+    excluindo = id;   // o aviso de "apagado" do Realtime não é remoção
+    try {
+      if (!await D.comPrazo(() => D.deleteEnv(id, S.myId))) await D.leaveEnv(id, S.myId);
+    } catch(e){
+      excluindo = null;
+      if (isNetErr(e)) { redeCaiu(); toast("Sem internet. Para excluir um ambiente, conecte-se."); }
+      else toast(e.message === "tem_membros" ? "Tem mais gente nesse ambiente agora. Você pode sair dele." : "Não consegui excluir. Tente de novo.");
+      return;
+    }
+  } else {
+    /* no modo local o primeiro ambiente mora na chave principal: o seguinte herda o lugar */
+    try {
+      const i = P.envs.findIndex(e => e.id === id), prox = P.envs[1];
+      if (i === 0 && prox) { localStorage.setItem(LS_KEY, localStorage.getItem(LS_KEY + ":" + prox.id) || "{}"); localStorage.removeItem(LS_KEY + ":" + prox.id); }
+      else localStorage.removeItem(i === 0 ? LS_KEY : LS_KEY + ":" + id);
+    } catch(e){}
+    if (S.env === id) S.env = null;   // não regravar o que acabou de ser apagado
+  }
+  const atual = S.env === id || S.env === null;
+  P.envs = P.envs.filter(e => e.id !== id);
+  if (!atual) saveProfile();
+  else if (P.envs.length) switchEnv(P.envs[0].id);
+  else { semAmbiente(); showOnboarding(); }
+  toast(`“${nm}” foi excluído`);
 }
 function semAmbiente(){
   unsubs.forEach(u => { try { u(); } catch(e){} }); unsubs = []; closeRoom(); S.env = null; P.current = null; saveProfile(); S.view = "home"; render();
@@ -304,11 +305,11 @@ export function ensureMember(){
   if (!mine || mine.removed) kickedOut(S.env);
 }
 export function kickedOut(id){
-  if (S.env !== id) return;
+  if (S.env !== id || excluindo === id) return;
   const nm = envName(id);
   P.envs = P.envs.filter(e => e.id !== id);
   if (P.envs.length) switchEnv(P.envs[0].id);
-  else semAmbiente();
+  else { semAmbiente(); showOnboarding(); }
   toast(`Você foi removido de “${nm}”`);
 }
 export function setMember(uid, body){
@@ -354,7 +355,7 @@ export function openMembers(){
         else if (a === "readmit") { setMember(uid, null); toast("Readmitido: a pessoa pode entrar de novo pelo link"); }
         return;
       }
-      if (e.target.closest('[data-act="invite"]')) { closeSheet(); setTimeout(openHelp, 240); }
+      if (e.target.closest('[data-act="invite"]')) { closeSheet(); openHelp(); }
       if (e.target.closest('[data-act="rename"]')) { openProfile("rename"); return; }
       if (e.target.closest('[data-act="back"]')) voltarPara();
     };
@@ -366,9 +367,11 @@ export function openMembers(){
 let voltarPara = () => openProfile();
 const memTexto = () => { const n = S.mode === "remote" ? activeMembers().length : 1; return n === 1 ? "1 membro" : n + " membros"; };
 
+const sozinho = () => S.mode !== "remote" || activeMembers().length <= 1;
+
 export function openAmbientes(){
   voltarPara = () => openAmbientes();
-  const cur = S.env, multi = P.envs.length > 1;
+  const cur = S.env;
   const rows = P.envs.map(e => {
     const on = e.id === cur;
     return `<button class="envrow" data-env="${esc(e.id)}" aria-current="${on}"><span class="eh">${ICON_HOUSE}</span><span class="et"><b>${esc(envName(e.id))}</b>${on ? `<small>${memTexto()}</small>` : ""}</span>${on ? `<span class="ck" style="color:var(--accent)">${ICON_CHECK_L}</span>` : ""}</button>`;
@@ -376,17 +379,22 @@ export function openAmbientes(){
   const row = (act, ic, label) => `<button class="row" data-act="${act}">${ic}<span class="rl">${label}</span></button>`;
   openSheet(`${sheetHead("Ambientes")}${rows || '<p class="sub">Você ainda não está em nenhum ambiente.</p>'}
     <p class="sect">Ações</p>
-    <div class="grp">${S.readonly || !cur ? "" : row("invite", ICON_PEOPLE, `Convidar para “${esc(envName(cur))}”`)}${row("newchoice", ICON_PLUS_L, "Novo ambiente")}${S.mode === "remote" && cur ? row("members", ICON_TEAM, "Membros e administração") : ""}</div>
-    ${(multi || S.mode === "remote") && cur ? `<button class="row-solo red" data-act="leave">Sair de “${esc(envName(cur))}”</button>` : ""}<div id="leaveBox"></div>`, body => {
+    <div class="grp">${S.readonly || !cur ? "" : row("invite", ICON_PEOPLE, `Convidar para “${esc(envName(cur))}”`)}${row("new", ICON_PLUS_L, "Novo ambiente")}${S.mode === "remote" && cur ? row("members", ICON_TEAM, "Membros e administração") : ""}</div>
+    ${cur && !S.readonly ? `<button class="row-solo red" data-act="leave">${sozinho() ? "Excluir" : "Sair de"} “${esc(envName(cur))}”</button>` : ""}<div id="leaveBox"></div>`, body => {
     body.onclick = e => {
       const r = e.target.closest("[data-env]");
       if (r) { if (r.dataset.env !== S.env) { switchEnv(r.dataset.env); toast(`Agora em “${envName(r.dataset.env)}”`); } closeSheet(); return; }
       const b = e.target.closest("[data-act]"); if (!b) return;
       const a = b.dataset.act;
-      if (a === "invite") { closeSheet(); setTimeout(openHelp, 240); }
-      else if (a === "newchoice") openProfile("newchoice");
+      if (a === "invite") { closeSheet(); openHelp(); }
+      else if (a === "new") openProfile("new");
       else if (a === "members") openMembers();
-      else if (a === "leave") $("leaveBox").innerHTML = `<p class="sub" style="margin-top:12px">Sair de “${esc(envName(S.env))}”? As listas continuam lá para quem participa. Para voltar, você vai precisar do convite.${multi ? "" : " Você passa para um ambiente novo, “Minha casa”."}</p><div class="confirm"><button class="btn" data-act="cancel">Cancelar</button><button class="btn danger" data-act="leave-yes">Sair</button></div>`;
+      else if (a === "leave") {
+        if (S.mode === "remote" && !S.membersLoaded) { toast("Ainda carregando os membros. Tente de novo em instantes."); return; }
+        const so = sozinho(), nm = esc(envName(S.env));
+        $("leaveBox").innerHTML = `<p class="sub" style="margin-top:12px">${so ? `Excluir “${nm}”? As listas, o histórico e os preços dele são apagados de vez. Não dá para desfazer.` : `Sair de “${nm}”? Você deixa de ver as listas dele, que continuam para quem participa. Para voltar, vai precisar do convite.`}</p><div class="confirm"><button class="btn" data-act="cancel">Cancelar</button><button class="btn danger" data-act="${so ? "delete-yes" : "leave-yes"}">${so ? "Excluir" : "Sair"}</button></div>`;
+      }
+      else if (a === "delete-yes") { const id = S.env; closeSheet(); deleteEnv(id); }
       else if (a === "cancel") $("leaveBox").innerHTML = "";
       else if (a === "leave-yes") { const nm = envName(S.env); leaveEnv(S.env); closeSheet(); toast(`Você saiu de “${nm}”`); }
     };
@@ -395,29 +403,19 @@ export function openAmbientes(){
 
 export function openProfile(view){
   const cur = S.env;
-  if (view === "newchoice") {
-    openSheet(`${sheetHead("Novo ambiente", true)}
-      ${S.readonly ? "" : `<button class="opt-card" data-act="new">${ICON_PLUS_L}<span class="rl">Criar novo<small>Listas, categorias e sugestões próprias</small></span></button>`}
-      <button class="opt-card" data-act="code">${ICON_KEY}<span class="rl">Entrar com código de convite<small>Cole o link ou o código que você recebeu</small></span></button>`, body => {
-      body.onclick = e => { const b = e.target.closest("[data-act]"); if (!b) return; if (b.dataset.act === "back") voltarPara(); else openProfile(b.dataset.act); };
-    });
-    return;
-  }
-  if (view === "rename" || view === "new" || view === "code") {
+  if (view === "rename" || view === "new") {
     const cfg = {
       rename: {t:"Renomear ambiente", sub:"", ph:"Ex.: Casa da mãe", v:envName(cur), btn:"Salvar"},
-      new: {t:"Criar novo", sub:"Cada ambiente tem listas, categorias e sugestões próprias.", ph:"Ex.: Casa da mãe", v:"", btn:"Criar"},
-      code: {t:"Entrar com código de convite", sub:"Cole aqui o link ou o código que você recebeu.", ph:"Link ou código do convite", v:"", btn:"Entrar"}
+      new: {t:"Criar novo", sub:"Cada ambiente tem listas, categorias e sugestões próprias.", ph:"Ex.: Casa da mãe", v:"", btn:"Criar"}
     }[view];
     openSheet(`${sheetHead(cfg.t, true)}${cfg.sub ? `<p class="sub">${cfg.sub}</p>` : ""}
-      <form class="newcat" data-form="envf"><input id="envField" placeholder="${cfg.ph}" value="${esc(cfg.v)}" autocomplete="off" maxlength="${view === "code" ? 400 : 40}" aria-label="${cfg.t}"><button class="btn primary" type="submit">${cfg.btn}</button></form>`, body => {
+      <form class="newcat" data-form="envf"><input id="envField" placeholder="${cfg.ph}" value="${esc(cfg.v)}" autocomplete="off" maxlength="40" aria-label="${cfg.t}"><button class="btn primary" type="submit">${cfg.btn}</button></form>`, body => {
       const f = $("envField"); setTimeout(() => { try { f.focus(); } catch(e){} }, 260);
-      body.onclick = e => { if (e.target.closest('[data-act="back"]')) { if (view === "rename") openMembers(); else openProfile("newchoice"); } };
+      body.onclick = e => { if (e.target.closest('[data-act="back"]')) { if (view === "rename") openMembers(); else voltarPara(); } };
       body.querySelector('[data-form="envf"]').onsubmit = async e => {
         e.preventDefault(); const v = f.value;
         if (view === "rename") { renameEnv(v); closeSheet(); toast("Ambiente renomeado"); }
         else if (view === "new") { const id = await createEnv(v); if (id) { switchEnv(id); closeSheet(); toast(`Ambiente “${envName(id)}” criado`); } }
-        else if (await joinEnv(v)) closeSheet();
       };
     });
     return;
@@ -431,7 +429,7 @@ export function openProfile(view){
   const fbRows = (canFeedback() ? row("feedback", ICON_CHAT, "Enviar sugestão") : "") + (S.isOwner && S.mode === "remote" ? row("inbox", ICON_INBOX, "Sugestões recebidas", S.fbUnread ? `<span class="chip">${S.fbUnread} nova${S.fbUnread > 1 ? "s" : ""}</span>` : "") : "");
   openSheet(`<div class="prof-head"><span class="av-lg">${esc(ini)}${foto ? `<img class="av-img" src="${esc(foto)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</span><div><b>${esc(S.meName || (S.mode === "local" ? "Modo local" : "Você"))}</b>${S.meEmail ? `<small class="prof-mail">${esc(S.meEmail)}</small>` : ""}</div></div>
     <p class="sect" style="margin-top:6px">Ambiente</p>
-    <div class="grp">${S.readonly || !cur ? "" : row("invite", ICON_PEOPLE, `Convidar para “${esc(envName(cur))}”`)}${row("newchoice", ICON_PLUS_L, "Novo ambiente")}</div>
+    <div class="grp">${S.readonly || !cur ? "" : row("invite", ICON_PEOPLE, `Convidar para “${esc(envName(cur))}”`)}${row("new", ICON_PLUS_L, "Novo ambiente")}</div>
     ${S.mode === "remote" && cur ? `<p class="sect">Notas</p><div class="grp">${notasRows}</div>` : ""}
     <p class="sect">Preferências</p>
     <div class="grp"><button class="row sw-row" data-act="valores" role="switch" aria-checked="${valoresOn()}"><span class="rl">Valores na lista</span><i class="switch" aria-hidden="true"></i></button>${fbRows}</div>
@@ -446,10 +444,10 @@ export function openProfile(view){
       const b = e.target.closest("[data-act]"); if (!b) return;
       const a = b.dataset.act;
       if (a === "ambientes") openAmbientes();
-      else if (a === "invite") { closeSheet(); setTimeout(openHelp, 240); }
+      else if (a === "invite") { closeSheet(); openHelp(); }
       else if (a === "feedback") openFeedback("perfil");
       else if (a === "inbox") openInbox();
-      else if (a === "newchoice") openProfile("newchoice");
+      else if (a === "new") openProfile("new");
       else if (a === "nfce") { closeSheet(); setTimeout(openImportar, 240); }
       else if (a === "notas") openNotas();
       else if (a === "valores") { setValoresOn(!valoresOn()); b.setAttribute("aria-checked", String(valoresOn())); render(); }
@@ -491,7 +489,8 @@ export async function startRemote(){
     }).catch(() => {});
     return;
   }
-  try { await loadEnvs(); }
+  let carregou = false;
+  try { await loadEnvs(); carregou = true; }
   catch(e){
     P.envs = [];
     /* sem rede e sem nada guardado (primeiro uso): fica em "Carregando", sem aviso de erro; reconectar() tenta de novo */
@@ -500,7 +499,7 @@ export async function startRemote(){
   }
   const inv = /^#e-[A-Za-z0-9]+(&l=[\w-]+)?$/.exec(location.hash || "");
   if (inv) await joinEnv(inv[0]);
-  if (!P.envs.length && !inv) { const id = await createEnv("Minha casa"); if (id) await loadEnvs().catch(()=>{}); }
   if (!S.env && P.envs.length) switchEnv(P.current && P.envs.some(e => e.id === P.current) ? P.current : P.envs[0].id);
   S.bootDone = true; S.booting = false; render();
+  if (carregou && !P.envs.length) showOnboarding();
 }

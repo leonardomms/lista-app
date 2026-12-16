@@ -4,6 +4,7 @@ import { norm, guessCat, splitItems, learn, allCats, catById, sortedCatsFor, add
 import { S, shopping, myCreated, pendingBlank, expanded, hold, holdTimers, drafts, draftTimers, $, esc } from "./estado.js";
 import { itemsOf, newId, write } from "./dados.js";
 import { openHelp, envName, openProfile, openAmbientes } from "./ambientes.js";
+import { showOnboarding } from "./onboarding.js";
 import { valoresOn, itemValor, catValor, listaValor, priceSheetHTML, priceSaveHTML, bindPriceSheet, qtyOf } from "./precos.js";
 import { sgHidden, currentSuggestions, logTrip, suggestHTML } from "./sugestoes.js";
 import { ICON_GRIP, ICON_CHECK, ICON_TRASH, ICON_UNDO, ICON_BROOM, ICON_COPY, ICON_CHECKBIG, ICON_PEOPLE, ICON_TAG, ICON_PLUS, ICON_CHEV, ICON_SPARK, ICON_RECEIPT, ICON_SORT, ICON_BACK } from "./icones.js";
@@ -39,7 +40,7 @@ function setHTML(el, html){ if (el._html !== html) { el.innerHTML = html; el._ht
 export function renderHome(){
   const body = $("homeBody");
   if (S.mode === "remote" && S.bootDone && !S.env) {
-    setHTML(body, `<div class="empty">${ilustra("convite")}<strong>Entre num ambiente</strong>Peça o link de convite para quem criou a lista.<div style="margin-top:16px"><button class="btn primary" data-act="join-code">Colar link de convite</button></div></div>`);
+    setHTML(body, `<div class="empty">${ilustra("convite")}<strong>Falta um ambiente</strong>Crie o seu ou abra o convite que mandaram para você.<div style="margin-top:16px"><button class="btn primary" data-act="onboarding">Criar ambiente</button></div></div>`);
     return;
   }
   if (S.mode === "loading" || (S.mode === "remote" && !(S.loaded.lists && S.loaded.items))) {
@@ -57,7 +58,7 @@ export function renderHome(){
   const done = all.filter(l => l.done && match(l));
 
   if (!all.length) {
-    setHTML(body, `<div class="empty">${ilustra("cesta")}<strong>Nenhuma lista ainda</strong>${S.readonly ? "Quando alguém criar uma lista, ela aparece aqui." : "Toque no + para criar a primeira lista de compras."}<div style="margin-top:18px"><button class="btn" data-act="join-code">Recebeu um convite? Cole o link</button></div></div>`);
+    setHTML(body, `<div class="empty">${ilustra("cesta")}<strong>Nenhuma lista ainda</strong>${S.readonly ? "Quando alguém criar uma lista, ela aparece aqui." : "Toque no + para criar a primeira lista de compras."}</div>`);
     return;
   }
   const tabDone = !!S.showDone, shown = tabDone ? done : active;
@@ -649,7 +650,7 @@ export function openListMenu(){
       else if (a === "dup") { closeSheet(); duplicateList(); }
       else if (a === "cats") { closeSheet(); setTimeout(() => openCatManager(), 240); }
       else if (a === "nfce") { closeSheet(); setTimeout(openImportar, 240); }
-      else if (a === "help") { closeSheet(); setTimeout(openHelp, 240); }
+      else if (a === "help") { closeSheet(); openHelp(); }
       else if (a === "del") {
         $("confirmBox").innerHTML = `<p class="sub" style="margin-top:12px">Excluir “${esc(l.title||"Lista sem nome")}” e todos os itens? Isso vale para todo mundo que usa a lista.</p><div class="confirm"><button class="btn" data-act="cancel">Cancelar</button><button class="btn danger" data-act="del-yes">Excluir</button></div>`;
       }
@@ -803,7 +804,7 @@ export function bindEvents(){
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("sheet").hidden) closeSheet(); });
   $("searchInput").addEventListener("input", e => { S.search = e.target.value; renderHome(); });
   $("homeBody").addEventListener("click", e => {
-    if (e.target.closest('[data-act="join-code"]')) { openProfile("code"); return; }
+    if (e.target.closest('[data-act="onboarding"]')) { showOnboarding(); return; }
     if (e.target.closest('[data-act="tab-active"]')) { S.showDone = false; renderHome(); return; }
     if (e.target.closest('[data-act="tab-done"]')) { S.showDone = true; renderHome(); return; }
     if (e.target.closest('[data-act="cats"]')) { openCatManager(); return; }

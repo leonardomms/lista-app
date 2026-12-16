@@ -254,18 +254,6 @@ h1{font-family:var(--display);font-weight:700;font-size:32px;letter-spacing:-.03
 .help .muted{color:var(--muted);font-size:14px}
 .hint{color:var(--muted);font-size:13px;margin:14px 0 0;text-align:center}
 
-/* convidar */
-.codefield{display:flex;align-items:center;gap:4px;height:56px;border-radius:18px;background:var(--field);border:1px solid var(--line);padding:0 6px 0 16px;margin-bottom:12px}
-.codefield input{flex:1;min-width:0;background:none;border:0;outline:none;font-family:var(--mono);font-size:14px;color:var(--text-2);text-overflow:ellipsis}
-.codefield button{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--muted);flex:none}
-.codefield button:hover{background:var(--surface)}
-.codefield.link{margin:16px 0 0}
-#inviteTo{font-family:inherit;font-size:16px;color:var(--fg)}
-.opt-card{display:flex;align-items:center;gap:14px;width:100%;min-height:72px;padding:0 18px;border-radius:20px;background:var(--field);border:1px solid var(--line);text-align:left;font-size:16px;font-weight:600}
-.opt-card+.opt-card{margin-top:10px}
-.opt-card svg{color:var(--muted);flex:none}
-.opt-card .rl{flex:1;min-width:0}
-.opt-card small{display:block;font-weight:400;color:var(--muted);font-size:13px}
 
 /* toast */
 .toast{position:fixed;left:50%;bottom:calc(var(--safe-bottom) + 100px);transform:translate(-50%,20px);background:var(--fg);color:var(--bg);border-radius:16px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:12px;font-size:14px;font-weight:500;z-index:50;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100% - 32px)}
@@ -531,3 +519,16 @@ h1{font-family:var(--display);font-weight:700;font-size:32px;letter-spacing:-.03
 .ci-add{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
 .ci-add select{height:44px;border-radius:999px;border:1px solid var(--line);background:var(--field);color:inherit;padding:0 16px;font-size:14px}
 .ci-add .newcat{margin:0}
+
+/* primeiro acesso: um bloco só, centralizado, com o mesmo espaço entre os elementos */
+.onb{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;gap:24px;text-align:center;overflow:auto;background:var(--bg);padding:calc(var(--safe-top) + 24px) 24px calc(var(--safe-bottom) + 24px)}
+.onb>*{width:100%;max-width:340px;flex:none}
+.onb>:first-child{margin-top:auto}
+.onb>:last-child{margin-bottom:auto}
+.onb .ilu{margin:auto auto 0}
+.onb h2{margin:0;font-size:24px;font-family:var(--display)}
+.onb p{margin:0;color:var(--muted);line-height:1.5}
+.onb form{display:flex;flex-direction:column;gap:24px}
+.onb-acoes{display:flex;flex-direction:column;gap:12px}
+.onb input{height:52px;border-radius:999px;border:1px solid var(--line);background:var(--field);padding:0 20px;outline:none;text-align:center;font-size:16px}
+.onb input:focus{border-color:var(--accent)}
