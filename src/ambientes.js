@@ -12,8 +12,9 @@ import { openImportar } from "./nfce.js";
 import { openNotas, contarNotas } from "./notas.js";
 import { valoresOn, setValoresOn } from "./precos.js";
 import { temClarity, consentiu, setConsent } from "./clarity.js";
+import { podeInstalar, instalar } from "./pwa.js";
 import { versaoTexto, carregarVersao, otaLinha } from "./versao.js";
-import { ICON_PEOPLE, ICON_TEAM, ICON_CHAT, ICON_INBOX, ICON_BACK, ICON_PENCIL_L, ICON_PLUS_L, ICON_EXIT, ICON_HOUSE, ICON_CHECK_L, ICON_RECEIPT, ICON_SHIELD } from "./icones.js";
+import { ICON_PEOPLE, ICON_TEAM, ICON_CHAT, ICON_INBOX, ICON_BACK, ICON_PENCIL_L, ICON_PLUS_L, ICON_EXIT, ICON_HOUSE, ICON_CHECK_L, ICON_RECEIPT, ICON_SHIELD, ICON_INSTALL } from "./icones.js";
 import { vazio } from "./ilustracoes.js";
 import { showOnboarding } from "./onboarding.js";
 
@@ -435,7 +436,7 @@ export function openProfile(view){
     ${S.mode === "remote" && cur ? `<p class="sect">Notas</p><div class="grp">${notasRows}</div>` : ""}
     <p class="sect">Preferências</p>
     <div class="grp"><button class="row sw-row" data-act="valores" role="switch" aria-checked="${valoresOn()}"><span class="rl">Valores na lista<small>Mostra preços e o total estimado</small></span><i class="switch" aria-hidden="true"></i></button>${temClarity() ? `<button class="row sw-row" data-act="uso" role="switch" aria-checked="${consentiu()}"><span class="rl">Dados de uso<small>Ajudar a melhorar o app com meus dados</small></span><i class="switch" aria-hidden="true"></i></button>` : ""}</div>
-    <div class="divider"></div><div class="grp">${fbRows}${row("privacidade", ICON_SHIELD, "Política de privacidade")}</div>
+    <div class="divider"></div><div class="grp">${fbRows}${podeInstalar() ? row("instalar", ICON_INSTALL, "Instalar app") : ""}${row("privacidade", ICON_SHIELD, "Política de privacidade")}</div>
     ${S.mode === "remote" ? `<div class="divider"></div><button class="row-solo" data-act="logout">${ICON_EXIT}Sair</button>` : ""}
     <p class="app-version" id="appVersion">${esc(versaoTexto)}</p>
     <div id="diagBox" hidden><p class="app-version" style="margin-top:4px">${esc(otaLinha())}</p><p class="app-version" style="margin-top:4px">${esc(D.diagLinha())}</p><p class="app-version" style="margin-top:4px">${esc(C.textoDiag())}</p></div>`, body => {
@@ -451,6 +452,7 @@ export function openProfile(view){
       else if (a === "feedback") openFeedback("perfil");
       else if (a === "inbox") openInbox();
       else if (a === "privacidade") openPrivacidade();
+      else if (a === "instalar") { closeSheet(); instalar(); }
       else if (a === "new") openProfile("new");
       else if (a === "nfce") { closeSheet(); setTimeout(openImportar, 240); }
       else if (a === "notas") openNotas();

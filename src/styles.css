@@ -553,3 +553,13 @@ body:has(#sheet:not([hidden])) .consent{display:none}
 .priv h2+p{margin-top:0}
 .sh-head [data-act="close"]{font-size:24px;line-height:1}
 .priv a{color:var(--accent-text)}
+
+/* convite para instalar o PWA, no topo da tela inicial */
+.instalar{display:flex;align-items:center;width:100vw;margin:calc(-1 * var(--top-gap)) 0 18px calc(50% - 50vw);background:var(--surface);border-bottom:1px solid var(--line);font-size:15px;font-weight:600}
+.instalar[hidden]{display:none}
+.instalar button{min-height:48px}
+#instalarBtn{display:flex;align-items:center;flex:1;justify-content:center;gap:8px;padding-left:48px}
+#instalarBtn svg{width:18px;height:18px}
+#instalarFechar{min-width:48px;font-size:20px;font-weight:400;color:var(--muted)}
+/* 100vw do convite inclui a barra de rolagem no computador */
+body{overflow-x:clip}

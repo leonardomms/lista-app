@@ -21,3 +21,4 @@ Cada etapa em conversa própria. Ao terminar, registrar aqui e em "Progresso" no
 - Convite por WhatsApp/e-mail com entrada direta na lista: publicado no PWA, falta testar com outra conta.
 - Enviar sugestão no menu do avatar: feito (só envio), publicado; falta testar logado. Prints, texto "Feedback enviado!" e caixa de entrada no app: publicados em 16/12/2026; falta testar logado.
 - Clarity com consentimento: publicado; falta conferir a máscara numa gravação.
+- Instalar o PWA: faixa "Instalar app" no topo da tela inicial e opção no menu do avatar; publicado em 16/12/2026, falta testar no celular.
