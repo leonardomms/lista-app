@@ -163,7 +163,7 @@ export function openInbox(){
       const ids = [...new Set(list.map(x => x.uid))].filter(id => !S.profiles[id]);
       if (ids.length && S.userApi && S.userApi.profiles) S.userApi.profiles(ids).then(ps => { Object.assign(S.profiles, ps || {}); draw(); }).catch(()=>{});
     } catch(e){ const box = $("inbox"); if (box) box.innerHTML = '<p class="sub">Não consegui carregar agora. Tente de novo.</p>'; }
-  });
+  }, {mask: true});
 }
 export async function afterBootFeedback(){
   if (S.mode !== "remote" || !S.myId) return;
@@ -182,7 +182,7 @@ export async function afterBootFeedback(){
       done.forEach(x => lsSet("fb-done-" + x.id, "1"));
       openSheet(`<div class="finish" style="padding:16px 4px 4px"><div class="ring" style="width:72px;height:72px">${ICON_CHECK_XL}</div><h2>Você sugeriu, <em>nós fizemos.</em></h2></div>
         <p class="fb-quote">${esc(m.text)}</p>${m.doneNote ? `<p class="sub">${esc(m.doneNote)}</p>` : ""}${done.length > 1 ? `<p class="sub">E mais ${done.length - 1} sugest${done.length - 1 > 1 ? "ões" : "ão"} sua${done.length - 1 > 1 ? "s" : ""} também saíram do papel.</p>` : ""}
-        <div class="confirm"><button class="btn primary" data-act="close">Legal!</button></div>`, body => { body.onclick = e => { if (e.target.closest('[data-act="close"]')) closeSheet(); }; });
+        <div class="confirm"><button class="btn primary" data-act="close">Legal!</button></div>`, body => { body.onclick = e => { if (e.target.closest('[data-act="close"]')) closeSheet(); }; }, {mask: true});
     }, 1500);
   } catch(e){}
 }

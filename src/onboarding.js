@@ -29,7 +29,7 @@ export function showOnboarding(){
   };
   const convidar = () => {
     passo("convite", "Convide alguém",
-      `As pessoas entram em “${esc(envName(S.env))}” pelo link que você enviar.`,
+      `As pessoas entram em “<span data-clarity-mask="true">${esc(envName(S.env))}</span>” pelo link que você enviar.`,
       `<div class="onb-acoes"><button class="btn primary lg" data-onb="chamar">Convidar pelo WhatsApp</button><button class="btn lg" data-onb="seguir">Agora não</button></div>`);
     el.onclick = e => {
       const a = e.target.closest("[data-onb]"); if (!a) return;

@@ -12,7 +12,7 @@ import { openNotas, contarNotas } from "./notas.js";
 import { valoresOn, setValoresOn } from "./precos.js";
 import { temClarity, consentiu, setConsent } from "./clarity.js";
 import { versaoTexto, carregarVersao, otaLinha } from "./versao.js";
-import { ICON_PEOPLE, ICON_TEAM, ICON_CHAT, ICON_INBOX, ICON_BACK, ICON_PENCIL_L, ICON_PLUS_L, ICON_EXIT, ICON_HOUSE, ICON_CHECK_L, ICON_RECEIPT } from "./icones.js";
+import { ICON_PEOPLE, ICON_TEAM, ICON_CHAT, ICON_INBOX, ICON_BACK, ICON_PENCIL_L, ICON_PLUS_L, ICON_EXIT, ICON_HOUSE, ICON_CHECK_L, ICON_RECEIPT, ICON_SHIELD } from "./icones.js";
 import { vazio } from "./ilustracoes.js";
 import { showOnboarding } from "./onboarding.js";
 
@@ -339,8 +339,8 @@ export function openMembers(){
       return `<div class="mrow"><span class="av-sm" style="--c:var(--faint)">${esc(initials(nm))}</span><div class="minfo"><b>${esc(nm)}</b><span><span class="chip ghost">não entra pelo link</span></span></div><div class="macts"><button class="mini" data-mact="readmit" data-uid="${esc(id)}">Readmitir</button></div></div>`;
     }).join("") : "";
   };
-  openSheet(`<div class="sh-head"><button class="sh-back" data-act="back" aria-label="Voltar">${ICON_BACK}</button><h4 class="mem-title">Membros de “${esc(envName(S.env))}”${!S.readonly && S.env && admin ? `<button class="pen" data-act="rename" aria-label="Renomear este ambiente">${ICON_PENCIL_L}</button>` : ""}</h4></div><p class="sub">${admin ? "Como administrador, você pode tornar alguém admin ou remover a pessoa do ambiente." : "Só administradores podem gerenciar membros."}</p>
-    <div id="mList" class="mlist"></div><div id="mRemoved"></div>
+  openSheet(`<div class="sh-head"><button class="sh-back" data-act="back" aria-label="Voltar">${ICON_BACK}</button><h4 class="mem-title" data-clarity-mask="true">Membros de “${esc(envName(S.env))}”${!S.readonly && S.env && admin ? `<button class="pen" data-act="rename" aria-label="Renomear este ambiente">${ICON_PENCIL_L}</button>` : ""}</h4></div><p class="sub">${admin ? "Como administrador, você pode tornar alguém admin ou remover a pessoa do ambiente." : "Só administradores podem gerenciar membros."}</p>
+    <div id="mList" class="mlist" data-clarity-mask="true"></div><div id="mRemoved" data-clarity-mask="true"></div>
     <div class="menu" style="margin-top:12px"><button data-act="invite">${ICON_PEOPLE}Convidar alguém</button></div>`, body => {
     S._drawMembers = draw; draw();
     const ids = [...(S.members || new Map()).keys()].filter(id => !S.profiles[id]);
@@ -375,13 +375,13 @@ export function openAmbientes(){
   const cur = S.env;
   const rows = P.envs.map(e => {
     const on = e.id === cur;
-    return `<button class="envrow" data-env="${esc(e.id)}" aria-current="${on}"><span class="eh">${ICON_HOUSE}</span><span class="et"><b>${esc(envName(e.id))}</b>${on ? `<small>${memTexto()}</small>` : ""}</span>${on ? `<span class="ck" style="color:var(--accent)">${ICON_CHECK_L}</span>` : ""}</button>`;
+    return `<button class="envrow" data-env="${esc(e.id)}" aria-current="${on}"><span class="eh">${ICON_HOUSE}</span><span class="et"><b data-clarity-mask="true">${esc(envName(e.id))}</b>${on ? `<small>${memTexto()}</small>` : ""}</span>${on ? `<span class="ck" style="color:var(--accent)">${ICON_CHECK_L}</span>` : ""}</button>`;
   }).join("");
   const row = (act, ic, label) => `<button class="row" data-act="${act}">${ic}<span class="rl">${label}</span></button>`;
   openSheet(`${sheetHead("Ambientes")}${rows || '<p class="sub">Você ainda não está em nenhum ambiente.</p>'}
     <p class="sect">Ações</p>
-    <div class="grp">${S.readonly || !cur ? "" : row("invite", ICON_PEOPLE, `Convidar para “${esc(envName(cur))}”`)}${row("new", ICON_PLUS_L, "Novo ambiente")}${S.mode === "remote" && cur ? row("members", ICON_TEAM, "Membros e administração") : ""}</div>
-    ${cur && !S.readonly ? `<button class="row-solo red" data-act="leave">${sozinho() ? "Excluir" : "Sair de"} “${esc(envName(cur))}”</button>` : ""}<div id="leaveBox"></div>`, body => {
+    <div class="grp">${S.readonly || !cur ? "" : row("invite", ICON_PEOPLE, `Convidar para “<span data-clarity-mask="true">${esc(envName(cur))}</span>”`)}${row("new", ICON_PLUS_L, "Novo ambiente")}${S.mode === "remote" && cur ? row("members", ICON_TEAM, "Membros e administração") : ""}</div>
+    ${cur && !S.readonly ? `<button class="row-solo red" data-act="leave">${sozinho() ? "Excluir" : "Sair de"} “<span data-clarity-mask="true">${esc(envName(cur))}</span>”</button>` : ""}<div id="leaveBox"></div>`, body => {
     body.onclick = e => {
       const r = e.target.closest("[data-env]");
       if (r) { if (r.dataset.env !== S.env) { switchEnv(r.dataset.env); toast(`Agora em “${envName(r.dataset.env)}”`); } closeSheet(); return; }
@@ -392,7 +392,7 @@ export function openAmbientes(){
       else if (a === "members") openMembers();
       else if (a === "leave") {
         if (S.mode === "remote" && !S.membersLoaded) { toast("Ainda carregando os membros. Tente de novo em instantes."); return; }
-        const so = sozinho(), nm = esc(envName(S.env));
+        const so = sozinho(), nm = `<span data-clarity-mask="true">${esc(envName(S.env))}</span>`;
         $("leaveBox").innerHTML = `<p class="sub" style="margin-top:12px">${so ? `Excluir “${nm}”? As listas, o histórico e os preços dele são apagados de vez. Não dá para desfazer.` : `Sair de “${nm}”? Você deixa de ver as listas dele, que continuam para quem participa. Para voltar, vai precisar do convite.`}</p><div class="confirm"><button class="btn" data-act="cancel">Cancelar</button><button class="btn danger" data-act="${so ? "delete-yes" : "leave-yes"}">${so ? "Excluir" : "Sair"}</button></div>`;
       }
       else if (a === "delete-yes") { const id = S.env; closeSheet(); deleteEnv(id); }
@@ -428,13 +428,13 @@ export function openProfile(view){
   const nNotas = S.mode === "remote" && cur ? contarNotas() : 0;
   const notasRows = (!S.readonly ? row("nfce", ICON_RECEIPT, "Importar nota") : "") + row("notas", ICON_RECEIPT, "Histórico de notas", `<span class="rr">${nNotas}</span>`);
   const fbRows = (canFeedback() ? row("feedback", ICON_CHAT, "Enviar sugestão") : "") + (S.isOwner && S.mode === "remote" ? row("inbox", ICON_INBOX, "Sugestões recebidas", S.fbUnread ? `<span class="chip">${S.fbUnread} nova${S.fbUnread > 1 ? "s" : ""}</span>` : "") : "");
-  openSheet(`<div class="prof-head"><span class="av-lg">${esc(ini)}${foto ? `<img class="av-img" src="${esc(foto)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</span><div><b>${esc(S.meName || (S.mode === "local" ? "Modo local" : "Você"))}</b>${S.meEmail ? `<small class="prof-mail">${esc(S.meEmail)}</small>` : ""}</div></div>
+  openSheet(`<div class="prof-head" data-clarity-mask="true"><span class="av-lg">${esc(ini)}${foto ? `<img class="av-img" src="${esc(foto)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</span><div><b>${esc(S.meName || (S.mode === "local" ? "Modo local" : "Você"))}</b>${S.meEmail ? `<small class="prof-mail">${esc(S.meEmail)}</small>` : ""}</div></div>
     <p class="sect" style="margin-top:6px">Ambiente</p>
-    <div class="grp">${S.readonly || !cur ? "" : row("invite", ICON_PEOPLE, `Convidar para “${esc(envName(cur))}”`)}${row("new", ICON_PLUS_L, "Novo ambiente")}</div>
+    <div class="grp">${S.readonly || !cur ? "" : row("invite", ICON_PEOPLE, `Convidar para “<span data-clarity-mask="true">${esc(envName(cur))}</span>”`)}${row("new", ICON_PLUS_L, "Novo ambiente")}</div>
     ${S.mode === "remote" && cur ? `<p class="sect">Notas</p><div class="grp">${notasRows}</div>` : ""}
     <p class="sect">Preferências</p>
-    <div class="grp"><button class="row sw-row" data-act="valores" role="switch" aria-checked="${valoresOn()}"><span class="rl">Valores na lista</span><i class="switch" aria-hidden="true"></i></button>${temClarity() ? `<button class="row sw-row" data-act="uso" role="switch" aria-checked="${consentiu()}"><span class="rl">Dados de uso anônimos</span><i class="switch" aria-hidden="true"></i></button>` : ""}</div>
-    ${fbRows ? `<div class="divider"></div><div class="grp">${fbRows}</div>` : ""}
+    <div class="grp"><button class="row sw-row" data-act="valores" role="switch" aria-checked="${valoresOn()}"><span class="rl">Valores na lista</span><i class="switch" aria-hidden="true"></i></button>${temClarity() ? `<button class="row sw-row" data-act="uso" role="switch" aria-checked="${consentiu()}"><span class="rl">Dados de uso</span><i class="switch" aria-hidden="true"></i></button>` : ""}</div>
+    <div class="divider"></div><div class="grp">${fbRows}<a class="row" href="./privacidade.html" target="_blank" rel="noopener">${ICON_SHIELD}<span class="rl">Política de privacidade</span></a></div>
     ${S.mode === "remote" ? `<div class="divider"></div><button class="row-solo" data-act="logout">${ICON_EXIT}Sair</button>` : ""}
     <p class="app-version" id="appVersion">${esc(versaoTexto)}</p>
     <div id="diagBox" hidden><p class="app-version" style="margin-top:4px">${esc(otaLinha())}</p><p class="app-version" style="margin-top:4px">${esc(D.diagLinha())}</p><p class="app-version" style="margin-top:4px">${esc(C.textoDiag())}</p></div>`, body => {

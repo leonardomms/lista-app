@@ -1,10 +1,13 @@
 /* Microsoft Clarity: só na web, só com o ID do projeto no build e só depois do "Ok" na primeira abertura.
-   A página inteira é mascarada (data-clarity-mask no body, index.html). O Clarity envia aria-label sem mascarar:
-   texto da pessoa (nomes, itens, listas) nunca vai em aria-label; use title, que ele apaga. */
+   A página aparece na gravação (data-clarity-unmask no body, index.html), inclusive itens e nomes de listas.
+   Nome de pessoa, e-mail, foto, nome de ambiente, nota fiscal e sugestões levam data-clarity-mask (ou openSheet com {mask:true}).
+   O Clarity envia aria-label sem mascarar: nome de pessoa nunca vai em aria-label; use title, que ele apaga. */
 import { Capacitor } from "@capacitor/core";
 
 const ID = (import.meta.env.VITE_CLARITY_ID || "").trim();
-const KEY = "lista-consent-v1";   // "1" aceitou, "0" recusou, ausente = ainda não perguntou
+const KEY = "lista-consent-v2";   // "1" aceitou, "0" recusou, ausente = ainda não perguntou
+/* v1: aceite do texto antigo (tudo mascarado). Quem aceitou é perguntado de novo; quem recusou continua recusado. */
+const KEY_V1 = "lista-consent-v1";
 
 export const temClarity = () => !!ID && !Capacitor.isNativePlatform();
 export const consentiu = () => { try { return localStorage.getItem(KEY) === "1"; } catch(e){ return false; } };
@@ -32,9 +35,10 @@ export function iniciarClarity(){
   let v = null; try { v = localStorage.getItem(KEY); } catch(e){ return; }
   if (v === "1") return carregar();
   if (v === "0") return;
+  try { if (localStorage.getItem(KEY_V1) === "0") return; } catch(e){}
   const el = document.createElement("div");
   el.className = "consent"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Dados de uso");
-  el.innerHTML = `<p>Coletamos dados de uso anônimos para melhorar o app. <a href="./privacidade.html" target="_blank">Política de privacidade</a></p>
+  el.innerHTML = `<p>Para melhorar o app, gravamos como ele é usado, incluindo itens e nomes de listas. Nomes de pessoas, e-mail e foto ficam ocultos. <a href="./privacidade.html" target="_blank">Política de privacidade</a></p>
     <div><button class="btn" data-ok="0">Não, obrigado</button><button class="btn primary" data-ok="1">Ok</button></div>`;
   el.onclick = e => { const b = e.target.closest("[data-ok]"); if (!b) return; el.remove(); setConsent(b.dataset.ok === "1"); };
   document.body.appendChild(el);

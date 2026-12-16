@@ -51,5 +51,5 @@ export function openNotas(){
         show(); toast("Nota apagada");
       }
     };
-  });
+  }, {mask: true});
 }

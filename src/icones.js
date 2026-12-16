@@ -19,6 +19,7 @@ export const ICON_BASKET = '<svg width="34" height="34" viewBox="0 0 24 24" fill
 
 export const ICON_TEAM = sv('<circle cx="9" cy="8" r="3"/><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><path d="M16 5.5a3 3 0 0 1 0 5.6M18 14.6c1.4.6 2.3 2 2.5 4.4"/>');
 
+export const ICON_SHIELD = sv('<path d="M12 3l8 3v6c0 4.5-3.4 7.8-8 9-4.6-1.2-8-4.5-8-9V6z"/>');
 export const ICON_CHAT = sv('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>');
 export const ICON_INBOX = sv('<path d="M3 13l2.5-8h13L21 13v6H3z"/><path d="M3 13h5l1.5 2.5h5L16 13h5"/>');
 

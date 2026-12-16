@@ -311,7 +311,7 @@ export function renderPeers(){
   el.innerHTML = `<button class="peer-stack" title="${esc(label)}">${avs}<i class="live-dot"></i></button>`;
   el.onclick = () => {
     const rows = S.peers.map(p => { const nm = nameOf(p); return `<div class="mrow"><span class="av-sm" style="--c:${esc((S.profiles[p.by] || {}).color || "#ff6b1a")}">${esc(ini(nm))}</span><div class="minfo"><b>${esc(nm)}</b></div></div>`; }).join("");
-    openSheet(`<h4>Nesta lista agora</h4><p class="sub">${S.peers.length === 1 ? "1 pessoa" : S.peers.length + " pessoas"} com a lista aberta além de você.</p><div class="mlist">${rows}</div><div class="confirm"><button class="btn" data-act="close">Fechar</button></div>`, body => {
+    openSheet(`<h4>Nesta lista agora</h4><p class="sub">${S.peers.length === 1 ? "1 pessoa" : S.peers.length + " pessoas"} com a lista aberta além de você.</p><div class="mlist" data-clarity-mask="true">${rows}</div><div class="confirm"><button class="btn" data-act="close">Fechar</button></div>`, body => {
       body.onclick = e => { if (e.target.closest('[data-act="close"]')) closeSheet(); };
     });
   };
@@ -566,6 +566,8 @@ export function submitAdd(){
 /* ---------------- sheet ---------------- */
 export function openSheet(html, onMount, opts){
   const sb = $("sheetBody"); sb.onclick = sb.onchange = sb.onkeydown = null;
+  /* opts.mask: a folha inteira fica oculta no Clarity (nota fiscal, sugestões) */
+  sb.toggleAttribute("data-clarity-mask", !!(opts && opts.mask));
   sb.innerHTML = html;
   const sh = $("sheet"); sh.classList.toggle("tall", !!(opts && opts.tall)); sh.style.transform = "";
   $("scrim").hidden = false; sh.hidden = false;

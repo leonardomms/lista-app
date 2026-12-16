@@ -42,7 +42,7 @@ App de lista de compras colaborativa em tempo real, migrado de um artefato do Cl
 
 ## Privacidade
 - Analytics e Clarity só depois do consentimento na primeira abertura.
-- Nunca envie o texto de itens, listas, ambientes ou nomes em eventos; no Clarity, mascare esses textos.
+- Nunca envie o texto de itens, listas, ambientes ou nomes em eventos. Na gravação do Clarity aparecem textos do app, itens e nomes de listas (decisão do usuário, 16/12/2026); nome de pessoa, e-mail, foto, nome de ambiente, nota fiscal e sugestões levam `data-clarity-mask` (ou `openSheet(..., {mask:true})`). Mudou o que se grava: atualizar `public/privacidade.html` e a chave do aviso (`src/clarity.js`).
 
 ## Como registrar etapas
 - Toda etapa de implementação termina com um registro: atualize "Progresso" abaixo (3 a 5 linhas: o que mudou, onde está o código, o que falta) e o status em `PREVISAO.md`, no mesmo commit da etapa.
@@ -59,6 +59,7 @@ Handoff de 16/12/2026.
 - Depois: decidir se o ícone do app segue o favicon (preto com cesta laranja) e quando redirecionar `lista-app.pages.dev` para o endereço novo.
 
 ## Progresso
+- Clarity legível e política no menu (publicado em 16/12/2026): `data-clarity-unmask` no `body`, máscaras só no que identifica pessoas, aviso reaparece para quem já tinha aceitado (`lista-consent-v2`), "Política de privacidade" no fim do menu do avatar. Falta: conferir numa gravação que as máscaras funcionam.
 - Home mais leve e versão do PWA (publicado em 16/12/2026): filtro ativo neutro (`.fpill`) e card de lista sem gradiente laranja (`.lcard`, `src/styles.css`); no PWA o menu do avatar não mostra versão (`src/versao.js`; o diagnóstico de 5 toques fica inacessível na web). Falta: conferir no aparelho.
 - Enviar sugestão (publicado em 16/12/2026): item no fim do menu do avatar (modo remoto), grava na tabela `feedback` (`sendFeedback`, `src/sugestoes.js`); ler no Table Editor do Supabase. Falta: envio logado real; caixa de entrada do admin e aviso "nós fizemos" não portados (código ainda usa a API antiga `S.db`).
 - Clarity (publicado em 16/12/2026; projeto `zu36qbm1pk`, máscara "Rígido", ID na variável `VITE_CLARITY_ID` do GitHub): `src/clarity.js` (aviso na primeira abertura, só web e só com `VITE_CLARITY_ID`; toggle "Dados de uso anônimos" no menu do avatar), `<body data-clarity-mask>`, CSP em `public/_headers`, `public/privacidade.html`. O Clarity envia `aria-label` sem mascarar: texto da pessoa vai em `title`, nunca em `aria-label`. No ar: aviso, script e envio funcionam com a CSP. Falta conferir a máscara numa gravação.

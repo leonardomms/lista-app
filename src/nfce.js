@@ -223,5 +223,5 @@ export function openImportar(){
     };
     body.oninput = e => { if (e.target.id === "impQ") document.getElementById("impOpts").innerHTML = body._lista(e.target.value); };
     if (temCamera()) scan();
-  });
+  }, {mask: true});
 }
