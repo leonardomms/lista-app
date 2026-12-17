@@ -1,0 +1,8 @@
+# Política do zizmor: actions oficiais por tag; de terceiros, só por hash de commit.
+rules:
+  unpinned-uses:
+    config:
+      policies:
+        actions/*: ref-pin
+        gradle/actions/*: ref-pin
+        "*": hash-pin

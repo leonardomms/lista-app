@@ -1,0 +1,18 @@
+# Áreas sensíveis: mexeu em algo daqui, a checagem de segurança roda. Um padrão por linha (glob).
+# Ajuste por projeto. Mudança só visual (CSS, HTML sem script, imagens) não aparece aqui de propósito.
+supabase/**
+.github/**
+package.json
+package-lock.json
+vite.config.js
+capacitor.config.json
+android/app/src/main/AndroidManifest.xml
+public/_headers
+src/data.js
+src/dados.js
+src/login.js
+src/ambientes.js
+src/sugestoes.js
+src/nfce.js
+src/clarity.js
+src/sw.js

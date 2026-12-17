@@ -1,0 +1,92 @@
+# Checagem de segurança só quando o push mexe em área sensível (lista em .github/seguranca-paths.txt).
+# Gasta zero token: roda no runner do GitHub. Para chamar de outro repositório, veja o README do kit.
+name: Segurança (áreas sensíveis)
+
+on:
+  workflow_call:
+    inputs:
+      paths-file:
+        type: string
+        default: .github/seguranca-paths.txt
+      forcar:
+        type: boolean
+        default: false
+        description: Roda tudo mesmo sem mudança sensível
+      semgrep-dirs:
+        type: string
+        default: src supabase
+        description: Pastas que o Semgrep analisa
+  workflow_dispatch:
+    inputs:
+      forcar:
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  detectar:
+    runs-on: ubuntu-latest
+    outputs:
+      sensivel: ${{ steps.d.outputs.sensivel }}
+      workflows: ${{ steps.d.outputs.workflows }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: d
+        env:
+          FORCAR: ${{ inputs.forcar }}
+          ARQ: ${{ inputs.paths-file || '.github/seguranca-paths.txt' }}
+          ANTES: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          sens=false; wf=false
+          if [ "$FORCAR" = "true" ] || [ -z "${ANTES:-}" ] || [ "${ANTES//0/}" = "" ] || ! git cat-file -e "$ANTES^{commit}" 2>/dev/null; then
+            sens=true; wf=true   # sem base para comparar: roda tudo
+          else
+            specs=()
+            while IFS= read -r l; do
+              l="${l%%#*}"; l="$(echo "$l" | xargs)"
+              [ -n "$l" ] && specs+=(":(glob)$l")
+            done < "$ARQ"
+            if [ "${#specs[@]}" -gt 0 ] && ! git diff --quiet "$ANTES" HEAD -- "${specs[@]}"; then sens=true; fi
+            if ! git diff --quiet "$ANTES" HEAD -- ':(glob).github/**'; then wf=true; fi
+          fi
+          echo "sensivel=$sens" >> "$GITHUB_OUTPUT"
+          echo "workflows=$wf" >> "$GITHUB_OUTPUT"
+          echo "::notice::área sensível: $sens; workflows: $wf"
+
+  semgrep:
+    needs: detectar
+    if: needs.detectar.outputs.sensivel == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      # versão fixa; para atualizar, troque aqui
+      - run: pip install semgrep==1.189.0
+      - env:
+          DIRS: ${{ inputs.semgrep-dirs || 'src supabase' }}
+        run: semgrep scan --metrics=off --error --config p/javascript --config p/owasp-top-ten --config p/secrets $DIRS
+
+  workflows:
+    needs: detectar
+    if: needs.detectar.outputs.workflows == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install zizmor==1.33.1
+      # --offline: não consulta a API do GitHub nem precisa de token
+      - run: zizmor --offline --min-severity medium .github/workflows

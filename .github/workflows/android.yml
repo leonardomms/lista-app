@@ -25,6 +25,8 @@ jobs:
       VERSION_NAME: 0.1.${{ github.run_number }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v5
         with:
@@ -118,7 +120,7 @@ jobs:
 
       - name: Enviar ao Firebase App Distribution (grupo amigos)
         if: steps.firebase.outputs.enviar == 'true'
-        uses: wzieba/Firebase-Distribution-Github-Action@v1.7.1
+        uses: wzieba/Firebase-Distribution-Github-Action@bd494989dd4bec0343f78adee87fe66e48279ad6 # v1.7.1
         with:
           appId: ${{ secrets.FIREBASE_APP_ID }}
           serviceCredentialsFileContent: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
