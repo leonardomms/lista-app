@@ -1,6 +1,6 @@
 /* Interface: render da tela inicial e da lista, ações, folhas (sheets), toast e eventos. */
 import Sortable from "sortablejs";
-import { norm, guessCat, splitItems, learn, allCats, catById, sortedCatsFor, addCustomCat, openCatManager } from "./categorias.js";
+import { norm, guessCat, learnedCat, builtinCat, splitItems, learn, allCats, catById, sortedCatsFor, addCustomCat, openCatManager } from "./categorias.js";
 import { S, shopping, myCreated, pendingBlank, expanded, hold, holdTimers, drafts, draftTimers, $, esc } from "./estado.js";
 import { itemsOf, newId, write } from "./dados.js";
 import { openHelp, envName, openProfile, openAmbientes } from "./ambientes.js";
@@ -504,6 +504,11 @@ export function deleteList(){
 
 
 /* ---------------- add bar ---------------- */
+/* sugestão para um texto: o que o ambiente aprendeu, depois o histórico, depois o dicionário embutido */
+function suggestCat(text){
+  const b = builtinCat(text);
+  return learnedCat(text) || historyCat(text) || (b && allCats().some(c => c.id === b) ? b : null);
+}
 /* categoria sugerida pelo histórico: item já existente cujo nome é igual ou começa com o texto (sem acento/maiúscula) */
 function historyCat(text){
   const n = norm(text); if (!n) return null;
@@ -539,7 +544,7 @@ export function updateAddChip(){
   if (S.addCatManual && S.addCat) cid = S.addCat;
   else if (S.selectedCat && secMap.has(S.selectedCat)) { cid = S.selectedCat; S.addCat = null; }
   else {
-    cid = historyCat(val);
+    cid = suggestCat(val);
     S.addCat = cid;
     chip.classList.add(cid ? "sug" : "auto");
   }
@@ -554,7 +559,7 @@ export function addTexts(parts){
   const manual = S.addCatManual && S.addCat ? S.addCat : null;
   if (manual) parts.forEach(t => learn(t, manual));
   const grp = !manual && S.selectedCat && secMap.has(S.selectedCat) ? S.selectedCat : null;   // grupo ativo: vale sem ensinar nada ao app
-  const ids = parts.map(t => addItem(t, manual || grp || historyCat(t) || "outros")).filter(Boolean);
+  const ids = parts.map(t => addItem(t, manual || grp || suggestCat(t) || "outros")).filter(Boolean);
   if (ids.length > 1) toast(`${ids.length} itens adicionados`, () => ids.forEach(id => deleteItem(id, true)));
   S.addCatManual = false; S.addCat = null; updateAddChip();
 }

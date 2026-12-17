@@ -4,6 +4,8 @@ import { saveLocal, write, writeEnvConfig } from "./dados.js";
 import { render, openSheet, closeSheet, toast } from "./ui.js";
 import { openLocais } from "./locais.js";
 import { openCatItems } from "./catitens.js";
+import { norm, builtinCat, dictHas, phraseKeys } from "./dicionario.js";
+export { norm, builtinCat };
 import { ICON_CHEV_R, ICON_TRASH, ICON_UNDO, ICON_SPARK, ICON_CHEV, ICON_HOUSE } from "./icones.js";
 
 /* ---------------- categorias ---------------- */
@@ -22,29 +24,6 @@ export const DEFAULT_CATS = [
 ];
 export const EXTRA_COLORS = ["#f08a5d","#b8de6f","#6fb1de","#de6fb1","#d8c35a","#7ad6c0","#a98be6"];
 
-export const KW = {
-  fruteira:"banana maca laranja limao uva mamao manga abacaxi melancia melao morango pera kiwi abacate tomate alface cebola alho batata cenoura beterraba pepino abobrinha abobora brocolis couve repolho pimentao chuchu mandioca aipim inhame salsinha cebolinha coentro rucula espinafre berinjela gengibre ovo ovos tangerina mexerica bergamota goiaba maracuja coco ameixa pessego quiabo vagem jilo agriao hortela manjericao salsa cheiro-verde fruta frutas verdura verduras legume legumes",
-  padaria:"pao paes baguete bisnaga croissant bolo sonho rosca torrada broa sovado ciabatta brioche",
-  acougue:"carne carnes frango peito coxa coxinha sobrecoxa file patinho alcatra picanha costela linguica moida acem maminha cupim lombo pernil bisteca porco suino peixe salmao tilapia camarao fraldinha contrafile musculo coracao asa asinha bife",
-  frios:"queijo presunto mussarela mucarela muzzarela mortadela salame iogurte leite manteiga margarina requeijao nata bacon parmesao ricota cottage blanquet",
-  mercearia:"arroz feijao macarrao massa oleo azeite acucar sal farinha cafe molho extrato milho ervilha atum sardinha biscoito bolacha cereal aveia granola fuba tempero vinagre maionese ketchup mostarda chocolate achocolatado gelatina mel geleia pipoca lentilha grao-de-bico amendoim castanha farofa tapioca polvilho fermento adocante cha-mate",
-  congelados:"sorvete pizza lasanha nuggets hamburguer polpa congelado congelada empanado",
-  bebidas:"agua refrigerante refri coca suco cerveja vinho energetico guarana cha kombucha espumante vodka cachaca isotonico",
-  limpeza:"detergente sabao amaciante desinfetante cloro esponja vassoura lixo alcool multiuso limpador lustra-moveis veja pano rodo luva",
-  higiene:"shampoo xampu condicionador sabonete desodorante absorvente fralda fraldas cotonete barbear lamina gilete hidratante protetor escova enxaguante",
-  pet:"racao areia petisco sache coleira"
-};
-export const KW_PHRASES = [
-  ["papel higienico","higiene"],["creme dental","higiene"],["pasta de dente","higiene"],["fio dental","higiene"],
-  ["papel toalha","limpeza"],["agua sanitaria","limpeza"],["saco de lixo","limpeza"],["sabao em po","limpeza"],
-  ["creme de leite","mercearia"],["leite condensado","mercearia"],["pao de queijo","congelados"],["peito de peru","frios"],
-  ["batata frita","congelados"],["agua de coco","bebidas"],["leite de coco","mercearia"],["carne moida","acougue"],
-  ["pao de forma","padaria"],["pao frances","padaria"],["queijo ralado","frios"]
-];
-export const KW_MAP = new Map();
-for (const [cat, words] of Object.entries(KW)) for (const w of words.split(/\s+/)) if (!KW_MAP.has(w)) KW_MAP.set(w.replace(/-/g," "), cat);
-
-export function norm(s){ return (s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim(); }
 export const STOP = ["kg","g","un","l","ml","de","do","da","pct","cx","dz","duzia"];
 export function keyOf(text){ return norm(text).split(" ").filter(x => x && !/^\d/.test(x) && !STOP.includes(x)).join(" "); }
 export function learnedCat(text){
@@ -60,13 +39,12 @@ export const UNITS = new Set(["kg","g","gr","l","ml","litro","litros","pacote","
 export const GLUE = new Set(["de","do","da","dos","das","com","sem","para","pra"]);
 export let PHRASES = null;
 export function phraseSet(){
-  if (!PHRASES) { PHRASES = new Set(KW_PHRASES.map(x => x[0])); for (const k of KW_MAP.keys()) if (k.includes(" ")) PHRASES.add(k); }
+  if (!PHRASES) PHRASES = new Set(phraseKeys());
   return PHRASES;
 }
 export function knownWord(w){
   const n = norm(w); if (!n) return false;
-  if (KW_MAP.has(n) || (n.endsWith("s") && KW_MAP.has(n.slice(0,-1))) || (n.endsWith("es") && KW_MAP.has(n.slice(0,-2))) || (n.endsWith("oes") && KW_MAP.has(n.slice(0,-3) + "ao"))) return true;
-  return !!learnedCat(w);
+  return dictHas(n) || !!learnedCat(w);
 }
 export function segmentKnown(part){
   const words = part.split(" ").filter(Boolean);
@@ -117,19 +95,6 @@ export function writeLearned(){
   if (S.mode !== "remote") { saveLocal(); return; }
   writeEnvConfig({learned: S.learned}, true);     // quem não é admin fica só com o aprendizado desta sessão
 }
-export function builtinCat(text){
-  const t = norm(text); if (!t) return null;
-  for (const [p,c] of KW_PHRASES) if (t.includes(p)) return c;
-  const toks = t.split(" ").filter(x => x && !/^\d/.test(x) && !["kg","g","un","l","ml","de","do","da","pct","cx","dz","duzia"].includes(x));
-  for (const tok of toks){
-    if (KW_MAP.has(tok)) return KW_MAP.get(tok);
-    if (tok.endsWith("s") && KW_MAP.has(tok.slice(0,-1))) return KW_MAP.get(tok.slice(0,-1));
-    if (tok.endsWith("es") && KW_MAP.has(tok.slice(0,-2))) return KW_MAP.get(tok.slice(0,-2));
-    if (tok.endsWith("oes") && KW_MAP.has(tok.slice(0,-3)+"ao")) return KW_MAP.get(tok.slice(0,-3)+"ao");
-  }
-  return null;
-}
-
 /* a cor vem do banco (qualquer membro grava) e entra no HTML: só hexadecimal passa */
 const corSegura = (v, padrao) => /^#[0-9a-f]{3,8}$/i.test(v) ? v : padrao;
 export function allCats(){

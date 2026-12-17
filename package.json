@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test:match": "node scripts/nfce-match-test.mjs",
+    "test:cat": "node scripts/categorias-test.mjs",
     "test:nfce": "node --test supabase/functions/nfce-parse/parser.test.mjs",
     "smoke": "node --env-file=.env scripts/smoke-test.mjs"
   },
