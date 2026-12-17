@@ -14,23 +14,43 @@ import { valoresOn, setValoresOn } from "./precos.js";
 import { temClarity, consentiu, setConsent } from "./clarity.js";
 import { podeInstalar, instalar } from "./pwa.js";
 import { versaoTexto, carregarVersao, otaLinha } from "./versao.js";
-import { ICON_PEOPLE, ICON_TEAM, ICON_CHAT, ICON_INBOX, ICON_BACK, ICON_PENCIL_L, ICON_PLUS_L, ICON_EXIT, ICON_HOUSE, ICON_CHECK_L, ICON_RECEIPT, ICON_SHIELD, ICON_INSTALL, ICON_SEARCH } from "./icones.js";
+import { ICON_PEOPLE, ICON_TEAM, ICON_CHAT, ICON_INBOX, ICON_BACK, ICON_PENCIL_L, ICON_PLUS_L, ICON_EXIT, ICON_HOUSE, ICON_CHECK_L, ICON_RECEIPT, ICON_SHIELD, ICON_INSTALL, ICON_SEARCH, ICON_SHARE_L } from "./icones.js";
 import { norm } from "./categorias.js";
 import { vazio } from "./ilustracoes.js";
 import { showOnboarding } from "./onboarding.js";
 
-/* convite: abre o WhatsApp já na escolha do contato, com a mensagem e o link de entrada prontos */
-export function openHelp(){
-  if (!S.env) return false;
+/* convite ativo = link com prazo (48 h) e vagas (10) ainda disponíveis; o servidor confere de novo ao entrar */
+export const conviteAtivo = () => !!S.inviteToken && (S.inviteExp || 0) > Date.now() && (S.inviteUses || 0) < (S.inviteMax || 10);
+async function gerarConvite(){
+  try {
+    const t = await D.comPrazo(() => D.newInvite(S.env));
+    S.inviteToken = t; S.inviteExp = Date.now() + 48 * 3600e3; S.inviteMax = 10; S.inviteUses = 0;
+    return true;
+  } catch(e){
+    if (isNetErr(e)) { redeCaiu(); toast("Sem internet. Para convidar, conecte-se."); }
+    else toast(String((e && e.message) || "").includes("sem_permissao") ? "Só administradores podem convidar." : "Não consegui gerar o convite. Tente de novo.");
+    return false;
+  }
+}
+function enviarConvite(){
   const list = S.view === "list" ? S.lists.get(S.listId) : null;
   const name = (list && list.title) || envName(S.env);
   const code = S.mode === "remote" ? S.inviteToken : S.env;
-  if (!code) { toast("Ainda carregando o convite. Tente de novo em instantes."); return false; }
   const link = APP_LINK + "#e-" + code + (list ? "&l=" + S.listId : "");
-  const msg = `Oi! Vamos fazer as compras juntos na lista “${name}”. Toque no link e entre com o Google: ${link}`;
+  const msg = `Oi! Vamos fazer as compras juntos na lista “${name}”. Toque no link e entre com o Google: ${link}${S.mode === "remote" ? "\n(O link vale por 2 dias.)" : ""}`;
   const a = document.createElement("a");
   a.href = "https://wa.me/?text=" + encodeURIComponent(msg); a.target = "_blank"; a.rel = "noopener";
   document.body.appendChild(a); a.click(); a.remove();
+}
+/* convite: abre o WhatsApp já na escolha do contato, com a mensagem e o link de entrada prontos.
+   O mesmo link serve para várias pessoas (a família toda), até o prazo ou o limite de vagas. */
+export function openHelp(){
+  if (!S.env) return false;
+  if (S.mode !== "remote") { enviarConvite(); return true; }
+  if (!S.membersLoaded) { toast("Ainda carregando o convite. Tente de novo em instantes."); return false; }
+  if (!isAdmin()) { toast("Só administradores podem convidar."); return false; }
+  if (conviteAtivo()) { enviarConvite(); return true; }
+  gerarConvite().then(ok => { if (ok) enviarConvite(); });
   return true;
 }
 
@@ -108,6 +128,8 @@ async function joinRemote(code){
   catch(e){
     const m = String((e && e.message) || "");
     toast(m.includes("convite_invalido") ? "Não encontrei esse ambiente. Confira o link do convite."
+      : m.includes("convite_expirado") ? "Esse convite expirou. Peça um link novo para quem convidou."
+      : m.includes("convite_lotado") ? "Esse convite já foi usado por todas as vagas. Peça um link novo para quem convidou."
       : m.includes("removido") ? "Você foi removido desse ambiente. Peça para quem administra readmitir você."
       : m.includes("nao_autenticado") ? "Entre na sua conta para usar o convite."
       : "Não consegui abrir o convite agora. Tente de novo.");
@@ -208,7 +230,7 @@ export function switchEnv(id){
   liMap.forEach(li => li.remove()); liMap.clear();
   secMap.forEach(sec => { if (sec._sortable) sec._sortable.destroy(); sec.remove(); }); secMap.clear();
   S.lists = new Map(); S.items = new Map(); S.history = new Map(); S.prices = new Map(); S.nfce = new Map(); S.customCats = []; S.catOverrides = {}; S.learned = {}; S.places = null; S.catPlaces = null;
-  S.envName = (P.envs.find(e => e.id === id) || {}).name || ""; S.envCreatedAt = 0; S.envBy = null; S.inviteToken = "";
+  S.envName = (P.envs.find(e => e.id === id) || {}).name || ""; S.envCreatedAt = 0; S.envBy = null; S.inviteToken = ""; S.inviteExp = 0; S.inviteMax = 10; S.inviteUses = 0;
   closeRoom();
   shopping.clear(); expanded.clear(); sgHidden.clear();
   if (S.mode === "remote") { subscribeEnv(); S.room = D.openRoom(id, S.myId); setupRoom(); }
@@ -277,6 +299,9 @@ function applyEnvRow(r){
   if (r.name) { S.envName = r.name; const e = P.envs.find(x => x.id === S.env); if (e && e.name !== r.name) e.name = r.name; }
   if (r.created_by !== undefined) S.envBy = r.created_by;
   if (r.invite_token !== undefined) S.inviteToken = r.invite_token;
+  if (r.invite_expires_at !== undefined) S.inviteExp = r.invite_expires_at ? Date.parse(r.invite_expires_at) : 0;
+  if (r.invite_max !== undefined) S.inviteMax = r.invite_max;
+  if (r.invite_uses !== undefined) S.inviteUses = r.invite_uses;
   /* colunas grandes que não mudaram podem não vir no evento: só aplica o que veio */
   if (Array.isArray(r.custom_categories)) S.customCats = r.custom_categories;
   if (r.category_overrides && typeof r.category_overrides === "object") S.catOverrides = r.category_overrides;
@@ -348,42 +373,51 @@ export function kickedOut(id){
   toast(`Você foi removido de “${nm}”`);
 }
 export function setMember(uid, body){
-  if (S.mode !== "remote") return;
+  if (!S.members) S.members = new Map();
   if (body) S.members.set(uid, body); else S.members.delete(uid);
   if (S._drawMembers && $("mList")) S._drawMembers();
+  if (S.mode !== "remote") return;   // no modo local só a tela muda (serve para conferir o visual)
   const env = S.env;
   enqueue("members/" + env + "/" + uid, () => D.setMember(env, uid, body)).catch(onWriteError);
 }
 export function openMembers(){
   const admin = isAdmin();
+  let aberto = null;   // membro com as ações abertas
   const nameOf = id => (S.profiles[id] && S.profiles[id].name) || (id === S.myId ? (S.meName || "Você") : "Pessoa convidada");
   const initials = nm => nm.split(/\s+/).filter(Boolean).map(w => w[0]).join("").slice(0,2).toUpperCase() || "?";
   const rank = m => m.creator ? 0 : m.role === "admin" ? 1 : 2;
+  const quando = () => { const h = Math.max(1, Math.ceil((S.inviteExp - Date.now()) / 3600e3)); return h >= 24 ? Math.ceil(h / 24) + " d" : h + " h"; };
   const draw = () => {
     const act = activeMembers().sort((a, b) => rank(a[1]) - rank(b[1]) || (a[1].joinedAt||0) - (b[1].joinedAt||0));
     const removed = [...(S.members || new Map())].filter(([, m]) => m.removed);
     $("mList").innerHTML = act.map(([id, m]) => {
       const nm = nameOf(id), me = id === S.myId;
-      const chips = (m.creator ? '<span class="chip">criador</span>' : m.role === "admin" ? '<span class="chip">admin</span>' : '<span class="chip ghost">membro</span>') + (me ? '<span class="chip ghost">você</span>' : "");
-      const acts = admin && !m.creator && !me ? `<button class="mini" data-mact="${m.role === "admin" ? "demote" : "promote"}" data-uid="${esc(id)}">${m.role === "admin" ? "Tirar admin" : "Tornar admin"}</button><button class="mini red" data-mact="remove" data-uid="${esc(id)}">Remover</button>` : "";
-      return `<div class="mrow"><span class="av-sm" style="--c:${esc((S.profiles[id] || {}).color || (me && S.meColor) || "#ff6b1a")}">${esc(initials(nm))}</span><div class="minfo"><b>${esc(nm)}</b><span>${chips}</span></div>${acts ? `<div class="macts">${acts}</div>` : ""}</div>`;
-    }).join("") || (S.mode === "remote" ? vazio("pessoa", "Ninguém por aqui ainda", "Toque em “Convidar alguém” para dividir as listas.") : '<p class="sub">No modo local não há membros.</p>');
+      const papel = (m.creator ? "Criador" : m.role === "admin" ? "Administrador" : "Membro") + (me ? " · você" : "");
+      const gerencia = admin && !m.creator && !me;
+      const acts = gerencia && aberto === id ? `<div class="macts"><button class="mini" data-mact="${m.role === "admin" ? "demote" : "promote"}" data-uid="${esc(id)}">${m.role === "admin" ? "Tirar admin" : "Tornar admin"}</button><button class="mini red" data-mact="remove" data-uid="${esc(id)}">Remover</button></div>` : "";
+      return `<div class="mem"><button class="mhead" ${gerencia ? `data-mopen="${esc(id)}" aria-expanded="${aberto === id}"` : "disabled"}><span class="av-sm" style="--c:${esc((S.profiles[id] || {}).color || (me && S.meColor) || "#ff6b1a")}">${esc(initials(nm))}</span><span class="minfo"><b>${esc(nm)}</b><small>${papel}</small></span>${gerencia ? '<span class="mmore" aria-hidden="true">⋮</span>' : ""}</button>${acts}</div>`;
+    }).join("") || (S.mode === "remote" ? vazio("pessoa", "Ninguém por aqui ainda", "Toque em “Convidar” para dividir as listas.") : '<p class="sub">No modo local não há membros.</p>');
     $("mRemoved").innerHTML = admin && removed.length ? '<p class="sub sect" style="margin-top:14px">removidos</p>' + removed.map(([id]) => {
       const nm = nameOf(id);
-      return `<div class="mrow"><span class="av-sm" style="--c:var(--faint)">${esc(initials(nm))}</span><div class="minfo"><b>${esc(nm)}</b><span><span class="chip ghost">não entra pelo link</span></span></div><div class="macts"><button class="mini" data-mact="readmit" data-uid="${esc(id)}">Readmitir</button></div></div>`;
+      return `<div class="mem"><div class="mhead"><span class="av-sm" style="--c:var(--faint)">${esc(initials(nm))}</span><span class="minfo"><b>${esc(nm)}</b><small>Não entra pelo link</small></span><button class="mini" data-mact="readmit" data-uid="${esc(id)}">Readmitir</button></div></div>`;
     }).join("") : "";
+    $("mConvite").innerHTML = admin && conviteAtivo() ? `<span>Convite ativo · ${S.inviteUses} de ${S.inviteMax} vagas · expira em ${quando()}</span><button class="mini" data-act="encerrar">Encerrar</button>` : "";
   };
-  openSheet(`<div class="sh-head"><button class="sh-back" data-act="back" aria-label="Voltar">${ICON_BACK}</button><h4 class="mem-title" data-clarity-mask="true">Membros de “${esc(envName(S.env))}”${!S.readonly && S.env && admin ? `<button class="pen" data-act="rename" aria-label="Renomear este ambiente">${ICON_PENCIL_L}</button>` : ""}</h4></div><p class="sub">${admin ? "Como administrador, você pode tornar alguém admin ou remover a pessoa do ambiente." : "Só administradores podem gerenciar membros."}</p>
+  openSheet(`${sheetHead("Membros", true)}
     <div id="mList" class="mlist" data-clarity-mask="true"></div><div id="mRemoved" data-clarity-mask="true"></div>
-    <div class="menu" style="margin-top:12px"><button data-act="invite">${ICON_PEOPLE}Convidar alguém</button></div>`, body => {
+    <div id="mConvite" class="mconv"></div>
+    ${admin && !S.readonly ? `<div class="grp" style="margin-top:12px"><button class="row" data-act="invite">${ICON_SHARE_L}<span class="rl">Convidar pelo WhatsApp</span></button></div>` : '<p class="sub" style="margin-top:12px">Só administradores gerenciam membros e convites.</p>'}`, body => {
     S._drawMembers = draw; draw();
     const ids = [...(S.members || new Map()).keys()].filter(id => !S.profiles[id]);
     if (ids.length && S.userApi && S.userApi.profiles) S.userApi.profiles(ids).then(ps => { Object.assign(S.profiles, ps || {}); if ($("mList")) draw(); }).catch(()=>{});
-    body.onclick = e => {
+    body.onclick = async e => {
+      const o = e.target.closest("[data-mopen]");
+      if (o) { aberto = aberto === o.dataset.mopen ? null : o.dataset.mopen; draw(); return; }
       const b = e.target.closest("[data-mact]");
       if (b) {
         const uid = b.dataset.uid, a = b.dataset.mact, cur = S.members.get(uid) || {};
         if (a === "remove" && !b.classList.contains("arm")) { b.classList.add("arm"); b.textContent = "Confirmar"; setTimeout(() => { if (b.isConnected) { b.classList.remove("arm"); b.textContent = "Remover"; } }, 3000); return; }
+        aberto = null;
         if (a === "promote") { setMember(uid, {...cur, role: "admin"}); toast(`${nameOf(uid).split(" ")[0]} agora é admin`); }
         else if (a === "demote") { setMember(uid, {...cur, role: "member"}); toast(`${nameOf(uid).split(" ")[0]} não é mais admin`); }
         else if (a === "remove") { setMember(uid, {...cur, role: "member", removed: true, removedAt: Date.now()}); toast(`${nameOf(uid).split(" ")[0]} foi removido do ambiente`); }
@@ -391,8 +425,11 @@ export function openMembers(){
         return;
       }
       if (e.target.closest('[data-act="invite"]')) { closeSheet(); openHelp(); }
-      if (e.target.closest('[data-act="rename"]')) { openProfile("rename"); return; }
-      if (e.target.closest('[data-act="back"]')) voltarPara();
+      else if (e.target.closest('[data-act="encerrar"]')) {
+        try { await D.comPrazo(() => D.closeInvite(S.env)); S.inviteExp = Date.now(); draw(); toast("Convite encerrado: o link não funciona mais"); }
+        catch(err){ toast(isNetErr(err) ? "Sem internet. Para encerrar o convite, conecte-se." : "Não consegui encerrar o convite. Tente de novo."); }
+      }
+      else if (e.target.closest('[data-act="back"]')) voltarPara();
     };
   });
 }
@@ -400,7 +437,8 @@ export function openMembers(){
 /* ---------------- perfil ---------------- */
 /* para onde o "voltar" de Novo ambiente leva: Ambientes ou Conta, conforme quem abriu */
 let voltarPara = () => openProfile();
-const memTexto = () => { const n = S.mode === "remote" ? activeMembers().length : 1; return n === 1 ? "1 membro" : n + " membros"; };
+const temMembros = () => S.mode === "remote" || !!(S.members && S.members.size);
+const memTexto = () => { const n = temMembros() ? activeMembers().length : 1; return n === 1 ? "1 membro" : n + " membros"; };
 
 const sozinho = () => S.mode !== "remote" || activeMembers().length <= 1;
 
@@ -411,12 +449,17 @@ export function openAmbientes(){
   const lista = [...P.envs].sort((a, b) => (b.id === cur) - (a.id === cur) || envName(a.id).localeCompare(envName(b.id), "pt-BR"));
   const rows = lista.map(e => {
     const on = e.id === cur;
-    return `<button class="envrow" data-env="${esc(e.id)}" aria-current="${on}"><span class="eh">${ICON_HOUSE}</span><span class="et"><b data-clarity-mask="true">${esc(envName(e.id))}</b>${on ? `<small>${memTexto()}</small>` : ""}</span>${on ? `<span class="ck" style="color:var(--accent)">${ICON_CHECK_L}</span>` : ""}</button>`;
+    if (!on) return `<button class="envrow" data-env="${esc(e.id)}" aria-current="false"><span class="eh">${ICON_HOUSE}</span><span class="et"><b data-clarity-mask="true">${esc(envName(e.id))}</b></span></button>`;
+    /* o ambiente atual traz as ações: compartilhar, renomear e ver os membros */
+    const eb = (act, ic, label) => `<button class="eb" data-act="${act}" aria-label="${label}" title="${label}">${ic}</button>`;
+    const gerente = !S.readonly && isAdmin();
+    const acoes = (gerente ? eb("invite", ICON_SHARE_L, "Convidar") + eb("rename", ICON_PENCIL_L, "Renomear") : "") + (temMembros() ? eb("members", ICON_TEAM, "Membros") : "");
+    return `<div class="envrow" data-env="${esc(e.id)}" aria-current="true"><span class="eh">${ICON_HOUSE}</span><span class="et"><b data-clarity-mask="true">${esc(envName(e.id))}</b><small>${memTexto()}</small></span><span class="eacts">${acoes}</span></div>`;
   }).join("");
   const row = (act, ic, label) => `<button class="row" data-act="${act}">${ic}<span class="rl">${label}</span></button>`;
   const busca = P.envs.length > 8 ? `<label class="catsearch">${ICON_SEARCH}<input id="envQ" type="search" placeholder="Buscar ambiente" autocomplete="off" aria-label="Buscar ambiente" data-clarity-mask="true"></label>` : "";
   openSheet(`${sheetHead("Ambientes")}${busca}<div class="sh-scroll">${rows || '<p class="sub">Você ainda não está em nenhum ambiente.</p>'}<p class="sub" id="envNada" hidden>Nenhum ambiente com esse nome.</p></div>
-    <div class="sh-foot"><div class="grp">${S.readonly || !cur ? "" : row("invite", ICON_PEOPLE, `Convidar para “<span data-clarity-mask="true">${esc(envName(cur))}</span>”`)}${row("new", ICON_PLUS_L, "Novo ambiente")}${S.mode === "remote" && cur ? row("members", ICON_TEAM, "Membros e administração") : ""}</div>
+    <div class="sh-foot"><div class="grp">${row("new", ICON_PLUS_L, "Novo ambiente")}</div>
     ${cur && !S.readonly ? `<button class="row-solo red" data-act="leave"><span>${sozinho() ? "Excluir" : "Sair de"} “<span data-clarity-mask="true">${esc(envName(cur))}</span>”</span></button>` : ""}<div id="leaveBox"></div></div>`, body => {
     const q = $("envQ");
     if (q) q.oninput = () => {
@@ -425,11 +468,13 @@ export function openAmbientes(){
       $("envNada").hidden = n > 0;
     };
     body.onclick = e => {
-      const r = e.target.closest("[data-env]");
+      const b = e.target.closest("[data-act]");
+      const r = !b && e.target.closest("[data-env]");
       if (r) { if (r.dataset.env !== S.env) { switchEnv(r.dataset.env); toast(`Agora em “${envName(r.dataset.env)}”`); } closeSheet(); return; }
-      const b = e.target.closest("[data-act]"); if (!b) return;
+      if (!b) return;
       const a = b.dataset.act;
       if (a === "invite") { closeSheet(); openHelp(); }
+      else if (a === "rename") openProfile("rename");
       else if (a === "new") openProfile("new");
       else if (a === "members") openMembers();
       else if (a === "leave") {
@@ -454,7 +499,7 @@ export function openProfile(view){
     openSheet(`${sheetHead(cfg.t, true)}${cfg.sub ? `<p class="sub">${cfg.sub}</p>` : ""}
       <form class="newcat" data-form="envf"><input id="envField" placeholder="${cfg.ph}" value="${esc(cfg.v)}" autocomplete="off" maxlength="40" aria-label="${cfg.t}"><button class="btn primary" type="submit">${cfg.btn}</button></form>`, body => {
       const f = $("envField"); setTimeout(() => { try { f.focus(); } catch(e){} }, 260);
-      body.onclick = e => { if (e.target.closest('[data-act="back"]')) { if (view === "rename") openMembers(); else voltarPara(); } };
+      body.onclick = e => { if (e.target.closest('[data-act="back"]')) { if (view === "rename") openAmbientes(); else voltarPara(); } };
       body.querySelector('[data-form="envf"]').onsubmit = async e => {
         e.preventDefault(); const v = f.value;
         if (view === "rename") { renameEnv(v); closeSheet(); toast("Ambiente renomeado"); }
