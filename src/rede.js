@@ -22,15 +22,14 @@ export function atualizarSelo(){
   const el = document.getElementById("offNote");
   if (!el) return;
   const off = !online();
-  clearTimeout(voltouT);
-  if (off) { estavaOffline = true; el.textContent = "Sem conexão"; el.className = "off-note off"; mostrar(el, true); return; }
+  if (off) { clearTimeout(voltouT); estavaOffline = true; el.textContent = "Sem conexão"; el.className = "off-note off"; mostrar(el, true); return; }
   if (estavaOffline) {
-    estavaOffline = false;
+    estavaOffline = false; clearTimeout(voltouT);
     el.textContent = "Conectado novamente"; el.className = "off-note on"; mostrar(el, true);
     voltouT = setTimeout(() => mostrar(el, false), 2500);
     return;
   }
-  if (!el.classList.contains("on")) mostrar(el, false);
+  if (!el.classList.contains("on")) mostrar(el, false);   // "Conectado novamente" já tem timer próprio; chamadas repetidas não mexem nele
 }
 export function redeCaiu(){ if (!rede.down) { rede.down = true; atualizarSelo(); } }
 export function redeOk(){ if (rede.down) { rede.down = false; } atualizarSelo(); }
