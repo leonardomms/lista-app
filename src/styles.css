@@ -1,6 +1,6 @@
 /* Visual escuro do app. Tokens primeiro (proposta visual aprovada), depois telas e folhas. As fontes Geist vêm do @fontsource (src/main.js). */
 /* Regra de cor: o laranja só aparece na ação principal, no progresso e no foco; o resto é cinza. As cores das categorias viram só pontinhos de 8 px (e quadrados de 16 px em Categorias). */
-:root{
+:root{--off-h:0px;
   --bg:#0E0E0F; --surface:#17171A; --surface-solid:#17171A; --surface-2:#1F1F23; --field:#1F1F23;
   --line:#26262B; --line-strong:#2C2C32; --line-sheet:#2C2C32;
   --fg:#F5F5F4; --text-2:#C4C4CC; --muted:#A1A1AA; --faint:#7A7A84;
@@ -71,7 +71,7 @@ h1{font-family:var(--display);font-weight:700;font-size:32px;letter-spacing:-.03
 @media (prefers-reduced-motion:reduce){.ilu.carregando{animation:none}}
 .empty strong{display:block;color:var(--fg);font-size:18px;font-family:var(--display);margin-bottom:6px}
 
-.fab{position:fixed;right:max(20px, calc(var(--safe-right) + 20px));bottom:calc(var(--safe-bottom) + 24px);width:64px;height:64px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;box-shadow:var(--shadow),0 0 32px rgba(255,107,26,.5);z-index:20;transition:transform .15s}
+.fab{position:fixed;right:max(20px, calc(var(--safe-right) + 20px));bottom:calc(var(--safe-bottom) + 24px + var(--off-h));width:64px;height:64px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;box-shadow:var(--shadow),0 0 32px rgba(255,107,26,.5);z-index:20;transition:transform .15s}
 .fab:active{transform:scale(.94)}
 @media (min-width:640px){.fab{right:calc(50% - 300px + 4px)}}
 
@@ -166,7 +166,7 @@ h1{font-family:var(--display);font-weight:700;font-size:32px;letter-spacing:-.03
 .ro .add-in-cat{display:none}
 
 /* barra de adicionar */
-.addbar{position:fixed;left:0;right:0;bottom:0;z-index:15;padding:28px max(16px, var(--safe-right)) calc(var(--safe-bottom) + 12px) max(16px, var(--safe-left));background:linear-gradient(to top,var(--bg) 58%,transparent);pointer-events:none}
+.addbar{position:fixed;left:0;right:0;bottom:var(--off-h);z-index:15;padding:28px max(16px, var(--safe-right)) calc(var(--safe-bottom) + 12px) max(16px, var(--safe-left));background:linear-gradient(to top,var(--bg) 58%,transparent);pointer-events:none}
 .addbar-in{pointer-events:auto;max-width:600px;margin:0 auto;display:flex;align-items:center;gap:8px;height:60px;background:var(--surface);border-radius:999px;padding:0 8px 0 12px;box-shadow:var(--shadow);border:1px solid var(--line-strong)}
 .addbar-in:focus-within{border-color:var(--accent-line)}
 #addInput{caret-color:var(--accent)}
@@ -189,7 +189,7 @@ h1{font-family:var(--display);font-weight:700;font-size:32px;letter-spacing:-.03
 /* ---------- folhas (sheets) ---------- */
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:40;opacity:0;transition:opacity .2s}
 .scrim.on{opacity:1}
-.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;max-width:600px;margin:0 auto;background:var(--surface);border:1px solid var(--line-sheet);border-bottom:0;border-radius:28px 28px 0 0;padding:6px max(20px, var(--safe-right)) calc(var(--safe-bottom) + 24px) max(20px, var(--safe-left));transform:translateY(100%);transition:transform .25s cubic-bezier(.2,.8,.2,1);max-height:88dvh;overflow:auto;overscroll-behavior:contain}
+.sheet{position:fixed;left:0;right:0;bottom:var(--off-h);z-index:41;max-width:600px;margin:0 auto;background:var(--surface);border:1px solid var(--line-sheet);border-bottom:0;border-radius:28px 28px 0 0;padding:6px max(20px, var(--safe-right)) calc(var(--safe-bottom) + 24px) max(20px, var(--safe-left));transform:translateY(100%);transition:transform .25s cubic-bezier(.2,.8,.2,1);max-height:88dvh;overflow:auto;overscroll-behavior:contain}
 .sheet.on{transform:none}
 .sheet.dragging{transition:none}
 .sheet .handle{width:100%;height:28px;display:grid;place-items:center;touch-action:none;margin:0 0 4px;cursor:grab}
@@ -258,7 +258,7 @@ a.row{color:inherit;text-decoration:none}
 
 
 /* toast */
-.toast{position:fixed;left:50%;bottom:calc(var(--safe-bottom) + 100px);transform:translate(-50%,20px);background:var(--fg);color:var(--bg);border-radius:16px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:12px;font-size:14px;font-weight:500;z-index:50;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100% - 32px)}
+.toast{position:fixed;left:50%;bottom:calc(var(--safe-bottom) + 100px + var(--off-h));transform:translate(-50%,20px);background:var(--fg);color:var(--bg);border-radius:16px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:12px;font-size:14px;font-weight:500;z-index:50;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100% - 32px)}
 .toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .sheet.on ~ .toast{bottom:auto;top:calc(var(--safe-top) + 16px)}
 .toast button{color:#c24a06;font-weight:700;padding:10px 8px}
@@ -361,7 +361,7 @@ a.row{color:inherit;text-decoration:none}
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
 
 /* tela de login */
-.login{position:fixed;inset:0;z-index:39;display:flex;flex-direction:column;align-items:center;text-align:center;overflow:auto;background-color:#000;color:var(--fg);padding:var(--safe-top) 24px calc(var(--safe-bottom) + 32px)}
+.login{position:fixed;inset:0 0 var(--off-h);z-index:39;display:flex;flex-direction:column;align-items:center;text-align:center;overflow:auto;background-color:#000;color:var(--fg);padding:var(--safe-top) 24px calc(var(--safe-bottom) + 32px)}
 .login-mid{flex:1;align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px 0;color:#ff8538}
 .login-ilu{width:128px;height:128px;animation:login-surge .6s ease-out both}
 .login-nome{margin:0;color:#fff;font-size:32px;font-weight:700;letter-spacing:-.02em}
@@ -385,7 +385,10 @@ a.row{color:inherit;text-decoration:none}
 .vz-act .btn{}
 
 /* esqueleto de carregamento (só sem cache) e aviso de conexão */
-.off-note{display:block;text-align:center;font-size:12px;line-height:1.3;color:var(--accent-text);background:rgba(255,107,26,.1);border:1px solid var(--accent-line);border-radius:12px;padding:6px 12px;margin:0 0 10px}
+.off-note{position:fixed;left:0;right:0;bottom:0;z-index:60;text-align:center;font-size:13px;line-height:1;color:#fff;padding:10px 12px calc(10px + env(safe-area-inset-bottom));animation:offUp .22s ease-out}
+.off-note.off{background:#2a2a2c}
+.off-note.on{background:#1f9d3a}
+@keyframes offUp{from{transform:translateY(100%)}to{transform:none}}
 .off-note[hidden]{display:none}
 
 /* Categorias (folha alta) */
@@ -552,7 +555,7 @@ a.row{color:inherit;text-decoration:none}
 .ci-add .newcat{margin:0}
 
 /* primeiro acesso: um bloco só, centralizado, com o mesmo espaço entre os elementos */
-.onb{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;gap:24px;text-align:center;overflow:auto;background:var(--bg);padding:calc(var(--safe-top) + 24px) 24px calc(var(--safe-bottom) + 24px)}
+.onb{position:fixed;inset:0 0 var(--off-h);z-index:40;display:flex;flex-direction:column;align-items:center;gap:24px;text-align:center;overflow:auto;background:var(--bg);padding:calc(var(--safe-top) + 24px) 24px calc(var(--safe-bottom) + 24px)}
 .onb>*{width:100%;max-width:340px;flex:none}
 .onb>:first-child{margin-top:auto}
 .onb>:last-child{margin-bottom:auto}
@@ -565,7 +568,7 @@ a.row{color:inherit;text-decoration:none}
 .onb input:focus{border-color:var(--accent)}
 
 /* aviso de dados de uso, na tela inicial */
-.consent{position:fixed;left:12px;right:12px;bottom:calc(var(--safe-bottom) + 12px);z-index:60;max-width:576px;margin:0 auto;padding:16px;border-radius:20px;background:var(--surface);border:1px solid var(--line);font-size:14px}
+.consent{position:fixed;left:12px;right:12px;bottom:calc(var(--safe-bottom) + 12px + var(--off-h));z-index:60;max-width:576px;margin:0 auto;padding:16px;border-radius:20px;background:var(--surface);border:1px solid var(--line);font-size:14px}
 body:has(.consent) .fab{bottom:calc(var(--safe-bottom) + var(--consent-h, 160px) + 24px)}
 .consent p{margin:0 0 12px}
 .consent a{color:var(--muted)}

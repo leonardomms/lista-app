@@ -11,9 +11,26 @@ export function isNetErr(e){
   return !e.code && /fetch|network|timeout|load failed|abort|conex/i.test(m);
 }
 
+/* faixa no rodapé, como no YouTube: "Sem conexão" fica enquanto estiver offline; ao voltar, "Conectado novamente" (verde) por ~2,5 s */
+let estavaOffline = false, voltouT = 0;
+/* a faixa empurra o conteúdo: --off-h (altura da faixa) é somado ao "bottom" dos elementos fixos no rodapé */
+function mostrar(el, on){
+  el.hidden = !on;
+  document.documentElement.style.setProperty("--off-h", on ? el.offsetHeight + "px" : "0px");
+}
 export function atualizarSelo(){
   const el = document.getElementById("offNote");
-  if (el) el.hidden = online();
+  if (!el) return;
+  const off = !online();
+  clearTimeout(voltouT);
+  if (off) { estavaOffline = true; el.textContent = "Sem conexão"; el.className = "off-note off"; mostrar(el, true); return; }
+  if (estavaOffline) {
+    estavaOffline = false;
+    el.textContent = "Conectado novamente"; el.className = "off-note on"; mostrar(el, true);
+    voltouT = setTimeout(() => mostrar(el, false), 2500);
+    return;
+  }
+  if (!el.classList.contains("on")) mostrar(el, false);
 }
 export function redeCaiu(){ if (!rede.down) { rede.down = true; atualizarSelo(); } }
 export function redeOk(){ if (rede.down) { rede.down = false; } atualizarSelo(); }
