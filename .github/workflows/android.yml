@@ -38,7 +38,7 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
 
       - run: npm ci
       # o Vite grava estas variáveis no bundle: vale para o APK e para o bundle OTA (mesmo dist)
