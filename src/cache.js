@@ -25,6 +25,7 @@ export function limpar(){
   try {
     for (const k of Object.keys(localStorage)) if (k.startsWith("lf:v") || k.startsWith("lista-cache-v") || k.startsWith("lista-envs-v")) localStorage.removeItem(k);
     info.tem = false; info.idade = 0;
+    if (window.caches) caches.delete("anota-fotos").catch(() => {});   // fotos dos itens (src/fotos.js)
   } catch(e){}
 }
 /* se quem entrou não é quem deixou o cache, descarta o cache antigo */

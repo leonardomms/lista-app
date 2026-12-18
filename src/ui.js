@@ -1,15 +1,16 @@
 /* Interface: render da tela inicial e da lista, ações, folhas (sheets), toast e eventos. */
 import Sortable from "sortablejs";
 import { norm, guessCat, learnedCat, builtinCat, splitItems, learn, allCats, catById, sortedCatsFor, addCustomCat, openCatManager } from "./categorias.js";
-import { S, shopping, myCreated, pendingBlank, expanded, hold, holdTimers, drafts, draftTimers, $, esc } from "./estado.js";
+import { S, shopping, myCreated, pendingBlank, expanded, hold, holdTimers, $, esc } from "./estado.js";
 import { itemsOf, newId, write } from "./dados.js";
 import { openHelp, envName, openProfile, openAmbientes } from "./ambientes.js";
 import { showOnboarding } from "./onboarding.js";
 import { avisoClarity } from "./clarity.js";
-import { valoresOn, itemValor, catValor, listaValor, priceSheetHTML, priceSaveHTML, bindPriceSheet, qtyOf } from "./precos.js";
+import { valoresOn, itemValor, catValor, listaValor, priceSheetHTML, bindPriceSheet, qtyOf } from "./precos.js";
 import { sgHidden, currentSuggestions, logTrip, suggestHTML } from "./sugestoes.js";
-import { ICON_GRIP, ICON_CHECK, ICON_TRASH, ICON_UNDO, ICON_BROOM, ICON_COPY, ICON_CHECKBIG, ICON_PEOPLE, ICON_TAG, ICON_PLUS, ICON_CHEV, ICON_SPARK, ICON_RECEIPT, ICON_SORT, ICON_BACK } from "./icones.js";
+import { ICON_GRIP, ICON_CHECK, ICON_TRASH, ICON_UNDO, ICON_BROOM, ICON_COPY, ICON_CHECKBIG, ICON_PEOPLE, ICON_TAG, ICON_PLUS, ICON_CHEV, ICON_SPARK, ICON_RECEIPT, ICON_SORT, ICON_BACK, ICON_CAMERA, ICON_CHEV_R } from "./icones.js";
 import { openImportar } from "./nfce.js";
+import { fotoURL, salvarFoto, removerFoto, verFoto, fecharFoto } from "./fotos.js";
 import { ilustra, vazio, carregando } from "./ilustracoes.js";
 
 /* ---------------- render ---------------- */
@@ -278,10 +279,11 @@ export function makeLi(id){
   const li = document.createElement("li");
   li.className = "item"; li.dataset.id = id;
   li.innerHTML = `<span class="grip" aria-hidden="true">${ICON_GRIP}</span>
-    <input class="txt" data-item-id="${esc(id)}" autocomplete="off" enterkeyhint="next" placeholder="Item" aria-label="Nome do item">
+    <button type="button" class="txt"></button>
     <span class="qt" hidden></span>
     <span class="fill"></span>
     <span class="pv"></span>
+    <button type="button" class="foto" title="Ver foto" data-clarity-mask="true" hidden><img alt=""></button>
     <button class="check" role="checkbox" aria-checked="false" aria-label="Riscar item">${ICON_CHECK}</button>`;
   return li;
 }
@@ -292,12 +294,21 @@ export function updateLi(li, it){
   ck.setAttribute("aria-checked", it.checked ? "true" : "false");
   ck.setAttribute("aria-label", it.checked ? "Desmarcar item" : "Riscar item");
   ck.disabled = S.readonly;
-  const inp = li.querySelector(".txt");
-  const val = drafts.has(it.id) ? drafts.get(it.id) : (it.text || "");
-  if (document.activeElement !== inp && inp.value !== val) inp.value = val;
-  inp.readOnly = S.readonly;
+  const txt = li.querySelector(".txt"), val = it.text || "Item sem nome";
+  if (txt.textContent !== val) txt.textContent = val;
+  txt.disabled = S.readonly;
   const qt = li.querySelector(".qt"), q = qtyOf(it); qt.hidden = q < 2; qt.textContent = q > 1 ? "×" + q : "";
   li.querySelector(".pv").textContent = valoresOn() ? itemValor(it) : "";
+  pintarFoto(li.querySelector(".foto"), it.photo);
+}
+
+/* miniatura: só baixa quando a foto muda */
+function pintarFoto(el, photo){
+  el.hidden = !photo;
+  if (el._photo === photo) return;
+  el._photo = photo;
+  const img = el.querySelector("img"); img.removeAttribute("src");
+  if (photo) fotoURL(photo).then(url => { if (el._photo !== photo) return; if (url) img.src = url; else el._photo = null; });
 }
 
 /* ---------------- presença ---------------- */
@@ -388,16 +399,6 @@ export function addItem(text, cat, focusAfter){
   if (S.lists.get(S.listId) && S.lists.get(S.listId).done) write("lists", S.listId, {done:false}, "patch");
   return id;
 }
-export function insertAfter(itemId){
-  const it = S.items.get(itemId); if (!it) return;
-  const sib = itemsOf(it.listId).filter(i => i.cat === it.cat && !i.checked && i.order > it.order).sort((a,b)=>a.order-b.order)[0];
-  const order = sib ? (it.order + sib.order)/2 : it.order + 1;
-  const id = newId();
-  myCreated.add(id);
-  write("items", id, {listId:it.listId, text:"", cat:it.cat, order, checked:false, checkedAt:0, createdAt:Date.now(), by:S.myId||null}, "set");
-  const li = liMap.get(id);
-  if (li) li.querySelector(".txt").focus();
-}
 /* dá tempo de o último risco animar antes de concluir a lista */
 function concluirSeTudoRiscado(lid){
   setTimeout(() => {
@@ -407,7 +408,6 @@ function concluirSeTudoRiscado(lid){
 }
 export function toggleItem(id){
   const it = S.items.get(id); if (!it) return;
-  flushDraft(id);
   const checked = !it.checked;
   if (checked) shopping.add(it.listId);
   if (!hold.has(id)) hold.set(id, !!it.checked);
@@ -426,7 +426,6 @@ export function toggleCat(cid){
   const lid = its[0].listId;
   for (const it of its) {
     if (!!it.checked === checked) continue;
-    flushDraft(it.id);
     const id = it.id;
     if (!hold.has(id)) hold.set(id, !!it.checked);
     clearTimeout(holdTimers.get(id));
@@ -440,27 +439,11 @@ export function toggleCat(cid){
 }
 export function deleteItem(id, silent){
   const it = S.items.get(id); if (!it) return;
-  drafts.delete(id);
   const copy = {...it};
   write("items", id, null, "del");
   if (!silent && (copy.text||"").trim()) toast(`“${copy.text}” removido`, () => { myCreated.add(id); write("items", id, copy, "set"); });
 }
-export function setDraft(id, val){
-  drafts.set(id, val);
-  clearTimeout(draftTimers.get(id));
-  draftTimers.set(id, setTimeout(() => flushDraft(id), 600));
-}
-export function flushDraft(id){
-  clearTimeout(draftTimers.get(id)); draftTimers.delete(id);
-  if (!drafts.has(id)) return;
-  const val = drafts.get(id); drafts.delete(id);
-  const it = S.items.get(id);
-  if (it && it.text !== val) write("items", id, {text: val}, "patch");
-  /* item criado pelo "+" de um bloco: a palavra digitada ali ensina a categoria do bloco */
-  if (it && blankManual.has(id) && val.trim()) { blankManual.delete(id); learn(val, it.cat); }
-}
-const blankManual = new Set();
-export function flushAll(){ [...drafts.keys()].forEach(flushDraft); flushTitle(); }
+export function flushAll(){ flushTitle(); }
 export let titleTimer = null;
 export function flushTitle(){
   clearTimeout(titleTimer); titleTimer = null;
@@ -472,7 +455,7 @@ export function checkAll(){
   const lid = S.listId, its = itemsOf(lid).filter(i => !i.checked);
   if (!its.length) return;
   shopping.add(lid);
-  its.forEach(i => { flushDraft(i.id); write("items", i.id, {checked:true, checkedAt:Date.now()}, "patch"); });
+  its.forEach(i => { write("items", i.id, {checked:true, checkedAt:Date.now()}, "patch"); });
   concluirSeTudoRiscado(lid);
 }
 export function uncheckAll(){
@@ -584,6 +567,7 @@ export function openSheet(html, onMount, opts){
   if (onMount) onMount($("sheetBody"));
 }
 export function closeSheet(){
+  if ($("sheet").contains(document.activeElement)) document.activeElement.blur();   // dispara o change do campo em edição
   $("scrim").classList.remove("on"); $("sheet").classList.remove("on"); $("sheet").style.transform = "";
   setTimeout(() => { if ($("sheet").classList.contains("on")) return; $("scrim").hidden = true; $("sheet").hidden = true; $("sheetBody").innerHTML = ""; $("sheet").classList.remove("tall"); }, 230);
 }
@@ -599,30 +583,82 @@ export function bindSheetSwipe(){
   const end = e => { if (y0 == null) return; if (e && e.type === "pointerup") dy = Math.max(dy, e.clientY - y0); y0 = null; sh.classList.remove("dragging"); if (dy > 90) closeSheet(); else sh.style.transform = ""; };
   h.addEventListener("pointerup", end); h.addEventListener("pointercancel", end);
 }
-/* categorias em pílulas de 40 px (ponto de cor + nome) e campo de nova categoria */
+/* categorias em lista única: a atual e as mais usadas primeiro; o resto atrás de "Ver todas" (data-morecats) */
+const CATS_TOPO = 5;
 export function catPillsHTML(selected){
-  return `<div class="pills">${allCats().map(c => `<button class="catpill" data-cat="${esc(c.id)}" aria-pressed="${c.id===selected}"><i class="sw" style="--c:${esc(c.color)}"></i><span>${esc(c.name)}</span></button>`).join("")}</div>`;
+  const uso = {}, conta = c => { uso[c] = (uso[c] || 0) + 1; };
+  for (const it of S.items.values()) conta(it.cat);
+  for (const h of S.history.values()) (h.items || []).forEach(i => conta(i.cat));
+  const peso = c => c.id === selected ? Infinity : (uso[c.id] || 0);
+  const cats = allCats().sort((a, b) => peso(b) - peso(a));
+  const rows = cats.map((c, i) => `<button class="catpill" data-cat="${esc(c.id)}" aria-pressed="${c.id===selected}"${i >= CATS_TOPO ? " data-extra hidden" : ""}><i class="sw" style="--c:${esc(c.color)}"></i><span>${esc(c.name)}</span>${c.id===selected ? ICON_CHECK : ""}</button>`).join("");
+  return `<div class="pills">${rows}${cats.length > CATS_TOPO ? `<button type="button" class="morecats" data-morecats>Ver todas (${cats.length})</button>` : ""}</div>`;
 }
 export function newCatFormHTML(){
   return `<form class="newcat" data-form="newcat"><input id="newCatName" placeholder="Nova categoria (ex.: Farmácia)" autocomplete="off" aria-label="Nova categoria"><button class="btn primary" type="submit">Criar</button></form>`;
 }
+/* folha do item: nome como título, foto num botão ao lado, linhas que salvam sozinhas e categoria numa segunda tela */
 export function openItemSheet(id){
   const it = S.items.get(id); if (!it) return;
-  flushDraft(id);
-  openSheet(`<h4>${esc(it.text || "Item sem nome")}</h4>${priceSheetHTML(it)}<label class="catsearch"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="catQ" type="search" placeholder="Buscar ou criar categoria" autocomplete="off" aria-label="Buscar categoria"></label>${catPillsHTML(it.cat)}<div id="catNew"></div>
-    <div class="divider"></div><div class="item-actions"><button class="btn danger" data-act="del-item">Excluir item</button>${priceSaveHTML(it)}</div>`, body => {
-    bindPriceSheet(body, {...it, id}, closeSheet);
-    const q = $("catQ"), moveTo = cid => { const cur = S.items.get(id); if (cid && cur && cur.cat !== cid) { write("items", id, {cat: cid, order: nextOrderInCat(cur.listId, cid)}, "patch"); learn(cur.text, cid); } closeSheet(); };
+  const catRow = cid => { const c = catById(cid); return `<i class="sw" style="--c:${esc(c.color)}"></i><span>${esc(c.name)}</span>${ICON_CHEV_R}`; };
+  const atual = {...it, id};   // nome e categoria podem mudar aqui: o preço salvo depois usa os novos
+  openSheet(`<div id="itemMain"><div class="ihead"><input id="itemName" class="itemname" value="${esc(it.text || "")}" placeholder="Nome do item" aria-label="Nome do item" autocomplete="off" enterkeyhint="done" maxlength="120"><button type="button" id="fotoBtn" data-clarity-mask="true"></button></div>
+      <input type="file" id="fotoFile" accept="image/*" hidden>${priceSheetHTML(it)}
+      <button type="button" class="irow" data-act="cat"><span>Categoria</span><span class="icat" id="itemCat">${catRow(it.cat)}</span></button>
+      <button type="button" class="idel" data-act="del-item">Excluir item</button></div>
+    <div id="itemCats" hidden>${sheetHead("Categoria", true)}<label class="catsearch"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="catQ" type="search" placeholder="Buscar ou criar categoria" autocomplete="off" aria-label="Buscar categoria"></label><div id="catList"></div><div id="catNew"></div></div>`, body => {
+    const repintarPreco = bindPriceSheet(body, atual);
+    const nome = body.querySelector("#itemName");
+    nome.onchange = () => {
+      const v = nome.value.trim(), cur = S.items.get(id); if (!cur) return;
+      if (!v) { nome.value = cur.text || ""; return; }
+      if (v !== cur.text) { atual.text = v; write("items", id, {text: v}, "patch"); repintarPreco(); }
+    };
+    nome.onkeydown = e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); nome.blur(); } };
+
+    const fbtn = body.querySelector("#fotoBtn"), ffile = body.querySelector("#fotoFile");
+    const fotoDraw = () => {
+      const photo = (S.items.get(id) || {}).photo;
+      fbtn.disabled = false;
+      fbtn.className = photo ? "foto ifoto" : "ibtn";
+      fbtn.title = photo ? "Ver foto" : "Adicionar foto";
+      fbtn.innerHTML = photo ? `<img alt="">` : ICON_CAMERA;
+      fbtn._photo = null;
+      if (photo) pintarFoto(fbtn, photo);
+    };
+    fotoDraw();
+    fbtn.onclick = () => {
+      const photo = (S.items.get(id) || {}).photo;
+      if (!photo) { ffile.click(); return; }
+      verFoto(photo, {trocar: () => ffile.click(), tirar: () => { removerFoto(id); fotoDraw(); }});
+    };
+    ffile.onchange = async () => {
+      const file = ffile.files[0]; ffile.value = ""; if (!file) return;
+      fbtn.disabled = true; fbtn.title = "Enviando foto…";
+      await salvarFoto(id, file);
+      if (fbtn.isConnected) fotoDraw();
+    };
+
+    const q = $("catQ"), main = body.querySelector("#itemMain"), cats = body.querySelector("#itemCats");
+    const tela = emCats => { main.hidden = emCats; cats.hidden = !emCats; };
+    const moveTo = cid => {
+      const cur = S.items.get(id);
+      if (cid && cur && cur.cat !== cid) { atual.cat = cid; write("items", id, {cat: cid, order: nextOrderInCat(cur.listId, cid)}, "patch"); learn(cur.text, cid); $("itemCat").innerHTML = catRow(cid); }
+      tela(false);
+    };
     q.oninput = () => {
       const t = norm(q.value); let n = 0;
-      body.querySelectorAll(".catpill").forEach(b => { const ok = !t || norm(b.textContent).includes(t); b.hidden = !ok; if (ok) n++; });
+      body.querySelectorAll(".pills .catpill").forEach(b => { const ok = t ? norm(b.textContent).includes(t) : !("extra" in b.dataset); b.hidden = !ok; if (ok) n++; });
+      const mais = body.querySelector("[data-morecats]"); if (mais) mais.hidden = !!t;
       $("catNew").innerHTML = t && !n ? `<button class="catpill newpill" data-newcat="1">+ Criar “${esc(q.value.trim())}”</button>` : "";
     };
-    q.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); const nb = body.querySelector("[data-newcat]"); if (nb) nb.click(); else { const v = [...body.querySelectorAll(".catpill")].filter(b => !b.hidden); if (v.length === 1) v[0].click(); } } };
+    q.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); const nb = body.querySelector("[data-newcat]"); if (nb) nb.click(); else { const v = [...body.querySelectorAll(".pills .catpill")].filter(b => !b.hidden); if (v.length === 1) v[0].click(); } } };
     body.onclick = e => {
+      if (e.target.closest('[data-act="cat"]')) { q.value = ""; $("catNew").innerHTML = ""; $("catList").innerHTML = catPillsHTML(atual.cat); tela(true); return; }
+      if (e.target.closest('[data-act="back"]')) { tela(false); return; }
       if (e.target.closest("[data-newcat]")) { moveTo(addCustomCat(q.value)); return; }
       const b = e.target.closest("[data-cat]");
-      if (b) { const cat = b.dataset.cat; const cur = S.items.get(id); if (cur && cur.cat !== cat) { write("items", id, {cat, order: nextOrderInCat(cur.listId, cat)}, "patch"); learn(cur.text, cat); } closeSheet(); return; }
+      if (b) { moveTo(b.dataset.cat); return; }
       if (e.target.closest('[data-act="del-item"]')) { deleteItem(id); closeSheet(); }
     };
   });
@@ -679,7 +715,7 @@ export function removeBlock(cid){
   if (S.readonly || !S.listId) return;
   const its = itemsOf(S.listId).filter(i => (i.cat || "outros") === cid);
   if (!its.length) return;
-  its.forEach(i => { drafts.delete(i.id); write("items", i.id, null, "del"); });
+  its.forEach(i => { write("items", i.id, null, "del"); });
   toast(its.length === 1 ? "Bloco removido (1 item)" : `Bloco removido (${its.length} itens)`, () => its.forEach(i => { const {id, ...d} = i; myCreated.add(id); write("items", id, d, "set"); }));
 }
 function openBlockMenu(cid){
@@ -753,18 +789,6 @@ function openListCardMenu(id){
   });
 }
 
-export function addBlankInCat(cat){
-  if (S.readonly || !S.listId) return;
-  userCollapsed.delete(cat);
-  const id = newId();
-  myCreated.add(id);
-  blankManual.add(id);
-  write("items", id, {listId:S.listId, text:"", cat, order:nextOrderInCat(S.listId, cat), checked:false, checkedAt:0, createdAt:Date.now(), by:S.myId||null}, "set");
-  if (S.lists.get(S.listId) && S.lists.get(S.listId).done) write("lists", S.listId, {done:false}, "patch");
-  const li = liMap.get(id); if (li) li.querySelector(".txt").focus();
-}
-
-
 /* ---------------- avisos do modo compra ---------------- */
 export function watchChange(ch){
   const id = ch.doc.id, d = ch.doc.data() || {};
@@ -814,7 +838,12 @@ export function bindEvents(){
   $("menuBtn").onclick = openListMenu;
   $("scrim").onclick = closeSheet;
   bindSheetSwipe();
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("sheet").hidden) closeSheet(); });
+  $("sheetBody").addEventListener("click", e => {
+    const m = e.target.closest("[data-morecats]"); if (!m) return;
+    m.parentNode.querySelectorAll("[data-extra]").forEach(b => { b.hidden = false; delete b.dataset.extra; });
+    m.remove();
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !fecharFoto() && !$("sheet").hidden) closeSheet(); });
   $("catsBtn").innerHTML = ICON_TAG;
   $("catsBtn").onclick = () => openCatManager();
   /* a busca só ocupa a tela quando pedida; fechar limpa o filtro */
@@ -867,43 +896,20 @@ export function bindEvents(){
   });
   bindLongPress(listView, ".cat-head", ".cat-grip, .cat-toggle, .cat-check", enterReorder);
   /* segurar um item abre a escolha de categoria (a mesma folha do ⋮) */
-  bindLongPress(listView, ".item", ".check, .grip", enterReorder);
+  bindLongPress(listView, ".item", ".check, .grip, .foto", enterReorder);
   bindLongPress($("homeBody"), ".lcard", null, c => openListCardMenu(c.dataset.open));
   listView.addEventListener("click", e => {
     const cc = e.target.closest(".cat-check"); if (cc) { toggleCat(cc.closest(".cat").dataset.cat); return; }
+    const ft = e.target.closest(".item .foto"); if (ft) { const it = S.items.get(ft.closest(".item").dataset.id); if (it) verFoto(it.photo); return; }
     const ck = e.target.closest(".check"); if (ck) { toggleItem(ck.closest(".item").dataset.id); return; }
-    const row = e.target.closest(".item"); if (row && !S.readonly && !e.target.closest(".txt, .grip, .check")) { try { document.activeElement.blur(); } catch(_){} openItemSheet(row.dataset.id); return; }
+    const row = e.target.closest(".item"); if (row && !S.readonly && !e.target.closest(".grip, .check")) { try { document.activeElement.blur(); } catch(_){} openItemSheet(row.dataset.id); return; }
     const sa = e.target.closest("[data-sg]"); if (sa) { const sg = currentSuggestions.find(x => x.key === sa.dataset.sg); if (sg) addItem(sg.text, sg.cat); return; }
     const sx = e.target.closest("[data-sg-x]"); if (sx) { const l = S.lists.get(S.listId); if (l) write("lists", S.listId, {dismissed: [...new Set([...(l.dismissed||[]), sx.dataset.sgX])]}, "patch"); return; }
     if (e.target.closest('[data-act="sg-all"]')) { const list = currentSuggestions.slice(); list.forEach(sg => addItem(sg.text, sg.cat)); toast(list.length === 1 ? "1 item adicionado" : list.length + " itens adicionados"); return; }
     if (e.target.closest('[data-act="sg-hide"]')) { sgHidden.add(S.listId); render(); return; }
-    const ab = e.target.closest(".add-in-cat"); if (ab) { addBlankInCat(ab.closest(".cat").dataset.cat); return; }
+    const ab = e.target.closest(".add-in-cat"); if (ab) { selectCat(ab.closest(".cat").dataset.cat); $("addInput").focus(); return; }
     const hd = e.target.closest(".cat-head"); if (hd && !e.target.closest(".cat-grip")) { toggleCollapse(hd.closest(".cat").dataset.cat); return; }
   });
-  listView.addEventListener("input", e => { if (e.target.classList.contains("txt")) setDraft(e.target.dataset.itemId, e.target.value); });
-  listView.addEventListener("keydown", e => {
-    const t = e.target; if (!t.classList || !t.classList.contains("txt")) return;
-    const id = t.dataset.itemId;
-    if (e.key === "Enter" && !e.isComposing) {
-      e.preventDefault(); flushDraft(id);
-      const it = S.items.get(id);
-      if (!t.value.trim()) { t.blur(); return; }
-      if (it && !it.checked) insertAfter(id); else t.blur();
-    } else if (e.key === "Backspace" && t.value === "") {
-      e.preventDefault();
-      const li = t.closest(".item"); const prev = li.previousElementSibling;
-      deleteItem(id, true);
-      if (prev) { const pi = prev.querySelector(".txt"); pi.focus(); pi.setSelectionRange(pi.value.length, pi.value.length); }
-    }
-  });
-  listView.addEventListener("focusout", e => {
-    const t = e.target; if (!t.classList || !t.classList.contains("txt")) return;
-    const id = t.dataset.itemId;
-    flushDraft(id);
-    const it = S.items.get(id);
-    if (it && !(it.text||"").trim()) setTimeout(() => { const cur = S.items.get(id); const li = liMap.get(id); if (cur && !(cur.text||"").trim() && !(li && li.contains(document.activeElement))) deleteItem(id, true); }, 150);
-  });
-
   $("addInput").addEventListener("input", updateAddChip);
   $("addInput").addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); submitAdd(); } });
   $("addInput").addEventListener("paste", e => {

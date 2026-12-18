@@ -12,6 +12,8 @@ Cada etapa em conversa própria. Ao terminar, registrar aqui e em "Progresso" no
 | 5b | Histórico de notas, item novo na conferência, valores sutis na lista (item, categoria, estimativa) com toggle e preço manual | feito (rodar a migration `20261110120000_nfce_notes.sql`); toggle desligado por padrão e controla a seção Notas, com aviso "só do RS" (publicado em 16/12/2026) |
 | 5c | Itens por categoria: número da categoria abre a tela de itens (ver, renomear, mover, excluir, adicionar, palavras aprendidas); só interface, sem migration | feito (testar no aparelho) |
 | 6 | Importar o PDF da nota (plano C, quando o QR/link não abrir): ler o texto do PDF que o site da Sefaz gera, sem IA, e entregar o mesmo `{issuer, date, accessKey, items, total}` ao fluxo do Estágio 5 | a fazer |
+| T1 | Teste: item sem edição na linha, nome editável na folha, categorias em lista única | publicado em 18/12/2026 |
+| T2 | Foto do item (miniatura e tela cheia) | publicado em 18/12/2026 (migration rodada); falta testar logado e no celular |
 
 ## Fora da previsão de gastos
 

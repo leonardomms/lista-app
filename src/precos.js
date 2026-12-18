@@ -61,13 +61,12 @@ function salvar(it, v){
   return true;
 }
 
-/* ---- folha do item: preço da unidade e quantidade lado a lado, logo abaixo do título (definir o preço à mão vale mais que o das notas, pois é o registro mais novo; campo vazio + Salvar apaga) ---- */
+/* ---- folha do item: linhas de quantidade e preço da unidade; cada uma salva sozinha (definir o preço à mão vale mais que o das notas, pois é o registro mais novo; campo vazio apaga) ---- */
+const textoPreco = key => { const l = pricesOf(key)[0]; return l ? l.price.toFixed(2).replace(".", ",") : ""; };
 export function priceSheetHTML(it){
   const key = keyOf(it.text); if (!key || S.readonly) return "";
-  const last = pricesOf(key)[0];
-  return `<div class="topedit"><form id="priceForm" class="pricefield" data-form="price"><span>R$</span><input inputmode="decimal" autocomplete="off" placeholder="0,00" aria-label="Preço da unidade em reais (aceita 3,39 ou 3.39)" value="${last ? last.price.toFixed(2).replace(".", ",") : ""}"></form><div class="stepper"><button type="button" data-qty="-1" aria-label="Diminuir quantidade">−</button><output id="qtyOut" aria-live="polite">${qtyOf(it)}</output><button type="button" data-qty="1" aria-label="Aumentar quantidade">+</button></div></div>`;
+  return `<div class="irow"><span>Quantidade</span><div class="stepper"><button type="button" data-qty="-1" aria-label="Diminuir quantidade">−</button><output id="qtyOut" aria-live="polite">${qtyOf(it)}</output><button type="button" data-qty="1" aria-label="Aumentar quantidade">+</button></div></div><label class="irow"><span>Preço da unidade</span><span class="iprice">R$ <input id="priceIn" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0,00" aria-label="Preço da unidade em reais (aceita 3,39 ou 3.39)" value="${textoPreco(key)}"></span></label>`;
 }
-export const priceSaveHTML = it => (!keyOf(it.text) || S.readonly) ? "" : `<button class="btn primary" type="submit" form="priceForm">Salvar</button>`;
 function bindQty(body, it){
   const out = body.querySelector("#qtyOut"); if (!out) return;
   let q = qtyOf(it);
@@ -78,15 +77,17 @@ function bindQty(body, it){
     q = n; paint(); write("items", it.id, {qty: q}, "patch");
   });
 }
-export function bindPriceSheet(body, it, close){
+/* `it` é lido na hora de salvar (nome e categoria podem mudar na folha). Devolve a função que repinta o preço após renomear. */
+export function bindPriceSheet(body, it){
   bindQty(body, it);
-  const f = body.querySelector('[data-form="price"]'); if (!f) return;
-  const last = pricesOf(keyOf(it.text))[0];
-  f.onsubmit = e => {
-    e.preventDefault();
-    const p = parsePreco(f.querySelector("input").value);
-    if (!p && last && !f.querySelector("input").value.trim()) write("prices", last.id, null, "del");   // campo vazio + Salvar apaga o último preço
-    else if (p && (!last || p !== last.price)) salvar(it, f.querySelector("input").value);   // registro novo e mais recente: passa na frente do preço da nota; os antigos ficam
-    close();
+  const inp = body.querySelector("#priceIn"); if (!inp) return () => {};
+  const paint = () => { inp.value = textoPreco(keyOf(it.text)); };
+  inp.onchange = () => {
+    const last = pricesOf(keyOf(it.text))[0], p = parsePreco(inp.value);
+    if (!inp.value.trim()) { if (last) write("prices", last.id, null, "del"); }   // campo vazio apaga o último preço
+    else if (p && (!last || p !== last.price)) salvar(it, inp.value);   // registro novo e mais recente: passa na frente do preço da nota; os antigos ficam
+    paint();
   };
+  inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); inp.blur(); } };
+  return paint;
 }

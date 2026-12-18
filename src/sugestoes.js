@@ -87,7 +87,7 @@ export function canFeedback(){ return S.mode === "remote"; }
 export function showFbPrompt(){ return canFeedback() && !lsGet("fb-prompt") && S.history.size >= 3; }
 const MAX_PRINTS = 3, LADO_MAX = 1600;
 /* reduz o print antes de enviar (JPEG, lado maior até LADO_MAX) */
-async function encolher(file){
+export async function encolher(file){
   const img = await createImageBitmap(file);
   const f = Math.min(1, LADO_MAX / Math.max(img.width, img.height));
   const c = document.createElement("canvas");

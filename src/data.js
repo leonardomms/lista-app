@@ -31,7 +31,7 @@ const isoOpt = n => n ? new Date(n).toISOString() : undefined;   // undefined = 
 const isoNull = n => n ? new Date(n).toISOString() : null;
 
 export const fromList = r => ({title: r.title, done: r.done, catOrder: r.cat_order || [], dismissed: r.dismissed || [], createdAt: ms(r.created_at)});
-export const fromItem = r => ({listId: r.list_id, text: r.text, cat: r.cat, order: r.ord, checked: r.checked, checkedAt: ms(r.checked_at), createdAt: ms(r.created_at), by: r.created_by || null, qty: r.qty || 1});
+export const fromItem = r => ({listId: r.list_id, text: r.text, cat: r.cat, order: r.ord, checked: r.checked, checkedAt: ms(r.checked_at), createdAt: ms(r.created_at), by: r.created_by || null, qty: r.qty || 1, ...(r.photo ? {photo: r.photo} : {})});
 export const fromTrip = r => ({listId: r.list_id || null, at: ms(r.at), items: r.items || []});
 export const fromMember = r => ({role: r.role, creator: r.creator, removed: r.removed, joinedAt: ms(r.joined_at)});
 export const fromPrice = r => ({key: r.key, placeId: r.place_id || null, price: Number(r.price), at: ms(r.at)});
@@ -41,7 +41,7 @@ const FROM = {lists: fromList, items: fromItem, history: fromTrip, prices: fromP
 const TABLE = {lists: "lists", items: "items", history: "trips", prices: "prices", nfce: "nfce_refs"};
 const COLS = {
   lists: {title: ["title"], done: ["done"], catOrder: ["cat_order"], dismissed: ["dismissed"], createdAt: ["created_at", isoOpt]},
-  items: {listId: ["list_id"], text: ["text"], cat: ["cat"], order: ["ord"], checked: ["checked"], checkedAt: ["checked_at", isoNull], createdAt: ["created_at", isoOpt], by: ["created_by"], qty: ["qty"]},
+  items: {listId: ["list_id"], text: ["text"], cat: ["cat"], order: ["ord"], checked: ["checked"], checkedAt: ["checked_at", isoNull], createdAt: ["created_at", isoOpt], by: ["created_by"], qty: ["qty"], photo: ["photo"]},
   history: {listId: ["list_id"], at: ["at", isoOpt], items: ["items"]},
   prices: {key: ["key"], placeId: ["place_id"], price: ["price"], at: ["at", isoOpt]},
   nfce: {kind: ["kind"], ref: ["ref"], key: ["key"], note: ["data"]},
@@ -143,10 +143,20 @@ export async function joinEnv(token){ return ok(sb.rpc("join_env", {token})); }
 export async function newInvite(env){ return ok(sb.rpc("novo_convite", {e: env})); }
 export async function closeInvite(env){ return ok(sb.rpc("encerrar_convite", {e: env})); }
 export function leaveEnv(env, uid){ return ok(sb.from("env_members").delete().eq("env_id", env).eq("user_id", uid)); }
+/* apaga as fotos dos itens do ambiente (o Storage não vai junto com o "on delete cascade") */
+async function apagarFotos(env){
+  for (;;) {
+    const { data } = await sb.storage.from("itens").list(env, {limit: 100});
+    if (!data || !data.length) return;
+    const tiradas = await ok(sb.storage.from("itens").remove(data.map(f => env + "/" + f.name)));
+    if (!tiradas || !tiradas.length) return;
+  }
+}
 /* apaga o ambiente e tudo dele. Confere no servidor que não há mais ninguém; false = o banco não deixou (não sou o criador) */
 export async function deleteEnv(env, uid){
   const outros = await ok(sb.from("env_members").select("user_id").eq("env_id", env).eq("removed", false).neq("user_id", uid));
   if (outros.length) throw new Error("tem_membros");
+  await apagarFotos(env);
   const apagados = await ok(sb.from("envs").delete().eq("id", env).select("id"));
   return apagados.length > 0;
 }
@@ -154,6 +164,11 @@ export async function deleteEnv(env, uid){
 export async function deleteAccount(uid){
   const prints = await ok(sb.storage.from("feedback").list(uid, {limit: 1000}));
   if (prints.length) await ok(sb.storage.from("feedback").remove(prints.map(f => uid + "/" + f.name)));
+  /* ambientes só meus somem no delete_account: as fotos deles saem antes */
+  for (const e of await listEnvs(uid)) {
+    const outros = await ok(sb.from("env_members").select("user_id").eq("env_id", e.id).eq("removed", false).neq("user_id", uid));
+    if (!outros.length) await apagarFotos(e.id);
+  }
   await ok(sb.rpc("delete_account"));
 }
 export function setMember(env, uid, body){

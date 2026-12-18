@@ -132,8 +132,7 @@ h1{font-family:var(--display);font-weight:700;font-size:32px;letter-spacing:-.03
 .item .check[aria-checked="true"]::before{border-color:var(--done-ring);background:transparent}
 .item .check[aria-checked="true"] svg{opacity:1;transform:scale(1)}
 .item .fill{flex:1;align-self:stretch;min-width:12px}
-.item .txt{flex:0 1 auto;field-sizing:content;min-width:3ch;max-width:100%;background:none;border:0;outline:none;padding:15px 0;font-size:17px;font-weight:500;transition:color .25s;text-overflow:ellipsis}
-.item .txt::placeholder{color:var(--faint)}
+.item .txt{flex:0 1 auto;min-width:0;background:none;border:0;padding:15px 0;font-size:17px;font-weight:500;color:inherit;font-family:inherit;text-align:left;cursor:pointer;transition:color .25s;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 /* riscado: peso visual mínimo, cinza, nada de laranja */
 .item.done .txt{color:var(--done-text);text-decoration:line-through;text-decoration-color:var(--done-text)}
 .item.done .grip{visibility:hidden}
@@ -162,7 +161,6 @@ h1{font-family:var(--display);font-weight:700;font-size:32px;letter-spacing:-.03
 .reorder-bar span{flex:1}
 .reorder-bar .btn{}
 .ro .grip,.ro .cat-grip{display:none!important}
-.ro .item .txt{pointer-events:none}
 .ro .add-in-cat{display:none}
 
 /* barra de adicionar */
@@ -430,10 +428,6 @@ a.row{color:inherit;text-decoration:none}
 
 /* preço ao riscar e na folha do item */
 
-.pricefield{display:flex;align-items:center;gap:8px;flex:0 0 auto;width:136px;min-width:0;height:48px;border-radius:18px;background:var(--field);border:1px solid var(--line);padding:0 16px}
-.pricefield:focus-within{border-color:var(--accent)}
-.pricefield span{font-family:var(--mono);color:var(--muted);font-size:15px}
-.pricefield input{flex:1;min-width:0;background:none;border:0;outline:none;font-family:var(--mono);font-size:17px}
 
 /* Importar nota (src/nfce.js) */
 .imp-scan{width:100%;height:48px;margin-bottom:10px}
@@ -523,12 +517,6 @@ a.row{color:inherit;text-decoration:none}
 .stepper output{min-width:34px;text-align:center;font-family:var(--mono);font-size:17px;font-variant-numeric:tabular-nums}
 
 /* folha do item: preço e quantidade lado a lado no topo; Salvar e Excluir lado a lado no fim */
-.topedit{display:flex;align-items:center;gap:12px;margin:14px 0 18px}
-.topedit .pricefield{flex:1;width:auto}
-.item-actions{display:flex;gap:12px}
-.item-actions .btn{flex:1}
-.item-actions .btn.primary{background:var(--field);color:var(--fg);border-color:var(--line-strong)}
-.item-actions .btn.danger{background:none;color:var(--danger);border-color:var(--line)}
 
 /* itens da categoria */
 .catrow .uses{display:inline-flex;align-items:center;gap:2px;height:36px;padding:0 6px 0 10px;border-radius:999px;color:var(--muted)}
@@ -591,3 +579,46 @@ body:has(#sheet:not([hidden])) .consent{display:none}
 #instalarFechar{min-width:48px;font-size:20px;font-weight:400;color:var(--muted)}
 /* 100vw do convite inclui a barra de rolagem no computador */
 body{overflow-x:clip}
+
+/* folha do item: nome editável no topo; categorias em lista única */
+.pills{flex-direction:column;flex-wrap:nowrap;gap:0}
+.pills .catpill{width:100%;height:48px;flex:none;justify-content:flex-start;gap:12px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:0 4px;font-size:16px}
+.pills .catpill[aria-pressed="true"]{background:none}
+.pills .catpill svg{margin-left:auto;width:16px;height:16px;color:var(--accent)}
+.pills .catpill[hidden]{display:none}
+.morecats{height:48px;border:0;background:none;color:var(--accent);font:inherit;font-weight:600;cursor:pointer}
+.morecats[hidden]{display:none}
+
+/* foto do item: miniatura na linha e na folha, tela cheia */
+.foto{flex:none;width:40px;height:40px;padding:0;border:1px solid var(--line-strong);border-radius:10px;overflow:hidden;background:var(--field);cursor:pointer}
+.foto[hidden]{display:none}
+.foto img{display:block;width:100%;height:100%;object-fit:cover}
+.foto img:not([src]){visibility:hidden}
+#fotoView{position:fixed;inset:0;z-index:60;background:#000;overflow:auto;display:flex}
+#fotoView img{margin:auto;max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in}
+#fotoView.zoom img{max-width:none;max-height:none;width:250%;cursor:zoom-out}
+#fotoView>button{position:fixed;top:calc(var(--safe-top) + 12px);right:12px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:24px;cursor:pointer}
+
+/* folha do item: título, botão de foto e linhas */
+.ihead{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+.itemname{flex:1;min-width:0;background:none;border:0;border-bottom:1px solid transparent;border-radius:0;color:inherit;padding:8px 0;font-family:var(--display);font-size:24px;font-weight:700;outline:none}
+.itemname:focus{border-bottom-color:var(--accent)}
+.ibtn{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--field);color:inherit;display:grid;place-items:center;cursor:pointer}
+.ibtn svg{width:20px;height:20px}
+.ifoto{width:56px;height:56px;border-radius:14px}
+#fotoBtn:disabled{opacity:.4}
+.irow{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:56px;padding:0;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;font-size:16px;text-align:left}
+.irow>span:first-child{color:var(--muted)}
+.irow .stepper{border:0;background:none;padding:0}
+.iprice{display:flex;align-items:center;gap:6px}
+.iprice input{width:7ch;background:none;border:0;outline:none;color:inherit;font:inherit;text-align:right;padding:12px 0}
+button.irow{cursor:pointer}
+.icat{display:flex;align-items:center;gap:8px}
+.icat svg{width:16px;height:16px;color:var(--muted)}
+.idel{display:block;width:100%;min-height:52px;margin-top:4px;border:0;border-top:1px solid var(--line);background:none;color:var(--danger);font:inherit;font-size:14px;cursor:pointer}
+#itemCats[hidden],#itemMain[hidden]{display:none}
+#fotoView .fv-acoes{position:fixed;left:0;right:0;bottom:calc(var(--safe-bottom) + 20px);display:flex;justify-content:center;gap:12px}
+#fotoView .fv-acoes button{height:44px;padding:0 20px;border-radius:999px;border:0;background:rgba(255,255,255,.16);color:#fff;font:inherit;cursor:pointer}
+/* busca e categorias juntas numa pílula, mesmo fundo do botão da câmera */
+.home-acts{display:flex;gap:0;background:var(--field);border-radius:999px}
+.home-acts:not(:has(>button:not([hidden]))){display:none}

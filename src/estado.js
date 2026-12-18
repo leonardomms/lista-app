@@ -15,7 +15,5 @@ export const pendingBlank = new Set();
 export const expanded = new Set();     // categorias concluídas que o usuário abriu
 export const hold = new Map();        // itemId -> estado anterior, mantém a posição por um instante após riscar
 export const holdTimers = new Map();
-export const drafts = new Map();      // itemId -> texto ainda não salvo
-export const draftTimers = new Map();
 export const $ = id => document.getElementById(id);
 export const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

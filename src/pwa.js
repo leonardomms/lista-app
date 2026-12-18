@@ -1,6 +1,7 @@
 /* Versão web instalável (Android e Linux): registra o service worker e imita o botão Voltar do app. */
 import { S, $ } from "./estado.js";
 import { closeSheet, goHome } from "./ui.js";
+import { fecharFoto } from "./fotos.js";
 
 /* "Instalar app": só no navegador que oferece instalação (Chrome, Edge) e com o app ainda não instalado.
    Fechar o convite da tela inicial vale para o aparelho; a opção continua no menu do avatar. */
@@ -35,7 +36,8 @@ export function iniciarPwa() {
   const guardar = () => { if (!(history.state && history.state.guarda)) history.pushState({guarda: true}, ""); };
   addEventListener("pointerdown", guardar, true);
   addEventListener("popstate", () => {
-    if (!$("sheet").hidden) { closeSheet(); guardar(); }
+    if (fecharFoto()) guardar();
+    else if (!$("sheet").hidden) { closeSheet(); guardar(); }
     else if (S.view === "list") { goHome(); guardar(); }
     else history.back();
   });
